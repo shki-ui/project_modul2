@@ -12,6 +12,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
+        /* Плашка прогресса вверху экрана */
+        #progress-badge {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            backdrop-filter: blur(6px);
+            white-space: nowrap;
+        }
+
         /* Контейнер для кнопки внизу экрана */
         #game-ui {
             position: fixed;
@@ -27,7 +44,6 @@
             transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        /* Состояние, когда маркер найден */
         #game-ui.visible {
             transform: translateX(-50%) translateY(0);
             opacity: 1;
@@ -35,12 +51,13 @@
         }
 
         #game-title {
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.75);
             color: #fff;
-            padding: 8px 16px;
+            padding: 10px 16px;
             border-radius: 12px;
             margin-bottom: 12px;
             font-size: 1rem;
+            line-height: 1.35;
             backdrop-filter: blur(6px);
         }
 
@@ -58,14 +75,23 @@
             transition: transform 0.15s ease;
         }
 
-        #start-game-btn:active {
+        #start-game-btn:active:not(:disabled) {
             transform: scale(0.96);
+        }
+
+        /* Стиль заблокированной кнопки */
+        #start-game-btn.locked {
+            background: #555;
+            color: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
         }
     </style>
 </head>
 <body>
 
-    <!-- Интерфейс кнопки -->
+    <div id="progress-badge">Пройдено: 0 / 10</div>
+
     <div id="game-ui">
         <div id="game-title">Название игры</div>
         <button id="start-game-btn">Начать игру</button>
@@ -80,7 +106,6 @@
 
         <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-        <!-- 10 маркеров (индексы от 0 до 9 должны совпадать с порядком картинок в targets.mind) -->
         <a-entity mindar-image-target="targetIndex: 0"></a-entity>
         <a-entity mindar-image-target="targetIndex: 1"></a-entity>
         <a-entity mindar-image-target="targetIndex: 2"></a-entity>
@@ -94,19 +119,31 @@
     </a-scene>
 
     <script>
-        // 1. Настройка списка игр (порядок соответствует targetIndex от 0 до 9)
+        const STORAGE_KEY = 'ar_quest_unlocked_level';
+
         const gamesConfig = [
-            { title: "Игра 1: Космос",        url: "games/game1/index.html" },
-            { title: "Игра 2: Лабиринт",      url: "games/game2/index.html" },
-            { title: "Игра 3: Викторина",     url: "games/game3/index.html" },
-            { title: "Игра 4: Пазл",          url: "games/game4/index.html" },
-            { title: "Игра 5: Гонки",         url: "games/game5/index.html" },
-            { title: "Игра 6: Поиск слов",    url: "games/game6/index.html" },
-            { title: "Игра 7: Аркада",        url: "games/game7/index.html" },
-            { title: "Игра 8: Память",        url: "games/game8/index.html" },
-            { title: "Игра 9: Логика",        url: "games/game9/index.html" },
+            { title: "Игра 1: Космос",          url: "games/game1/index.html" },
+            { title: "Игра 2: Лабиринт",        url: "games/game2/index.html" },
+            { title: "Игра 3: Викторина",       url: "games/game3/index.html" },
+            { title: "Игра 4: Пазл",            url: "games/game4/index.html" },
+            { title: "Игра 5: Гонки",           url: "games/game5/index.html" },
+            { title: "Игра 6: Поиск слов",      url: "games/game6/index.html" },
+            { title: "Игра 7: Аркада",          url: "games/game7/index.html" },
+            { title: "Игра 8: Память",          url: "games/game8/index.html" },
+            { title: "Игра 9: Логика",          url: "games/game9/index.html" },
             { title: "Игра 10: Финальный босс", url: "games/game10/index.html" }
         ];
+
+        // Получаем текущий открытый уровень (0 = открыта только 1-я игра)
+        function getUnlockedLevel() {
+            return parseInt(localStorage.getItem(STORAGE_KEY), 10) || 0;
+        }
+
+        function updateProgressUI() {
+            const unlocked = Math.min(getUnlockedLevel(), gamesConfig.length);
+            document.getElementById('progress-badge').textContent = 
+                `Пройдено: ${unlocked} / ${gamesConfig.length}`;
+        }
 
         document.addEventListener("DOMContentLoaded", () => {
             const targetEntities = document.querySelectorAll('[mindar-image-target]');
@@ -118,45 +155,60 @@
             let activeTargetIndex = null;
             let hideTimer = null;
 
+            updateProgressUI();
+
+            // Обновляем прогресс, если пользователь вернулся кнопкой "Назад" в браузере
+            window.addEventListener("pageshow", updateProgressUI);
+
             targetEntities.forEach((el, index) => {
                 el.addEventListener("targetFound", () => {
                     const game = gamesConfig[index];
                     if (!game) return;
 
-                    console.log(`Найдена картинка №${index}: ${game.title}`);
-
-                    // Отменяем скрытие кнопки, если таймер был запущен
                     if (hideTimer) {
                         clearTimeout(hideTimer);
                         hideTimer = null;
                     }
 
                     activeTargetIndex = index;
-                    currentGameUrl = game.url;
-                    gameTitle.textContent = game.title;
+                    const unlockedLevel = getUnlockedLevel();
+
+                    if (index <= unlockedLevel) {
+                        // Игра доступна
+                        currentGameUrl = game.url;
+                        const isDone = index < unlockedLevel;
+                        gameTitle.textContent = isDone ? `${game.title} (Пройдено ✓)` : game.title;
+                        startBtn.textContent = isDone ? "Сыграть ещё раз" : "Начать игру";
+                        startBtn.disabled = false;
+                        startBtn.classList.remove('locked');
+                    } else {
+                        // Игра заблокирована
+                        currentGameUrl = null;
+                        const requiredGame = gamesConfig[unlockedLevel];
+                        gameTitle.textContent = `${game.title}\nСначала пройдите: ${requiredGame.title}`;
+                        gameTitle.style.whiteSpace = 'pre-line';
+                        startBtn.textContent = "🔒 Заблокировано";
+                        startBtn.disabled = true;
+                        startBtn.classList.add('locked');
+                    }
+
                     gameUI.classList.add('visible');
                 });
 
                 el.addEventListener("targetLost", () => {
-                    console.log(`Потеряна картинка №${index}`);
-
-                    // Скрываем кнопку только если потерян текущий активный маркер
                     if (activeTargetIndex === index) {
                         hideTimer = setTimeout(() => {
                             gameUI.classList.remove('visible');
                             activeTargetIndex = null;
                             currentGameUrl = null;
-                        }, 1500); // Задержка 1.5 сек, чтобы успеть нажать
+                        }, 1500);
                     }
                 });
             });
 
-            // Переход к игре по клику
             startBtn.addEventListener("click", () => {
-                if (currentGameUrl) {
+                if (currentGameUrl && !startBtn.disabled) {
                     window.location.href = currentGameUrl;
-                    // Если нужно открывать в новой вкладке, замените строку выше на:
-                    // window.open(currentGameUrl, '_blank');
                 }
             });
         });
