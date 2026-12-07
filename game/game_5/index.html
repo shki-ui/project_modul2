@@ -463,6 +463,53 @@
             box-shadow: none;
         }
 
+    
+        /* === Адаптация под 100dvh без скролла === */
+        html, body {
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        body {
+            justify-content: center !important;
+            padding: max(6px, env(safe-area-inset-top)) 4px max(8px, env(safe-area-inset-bottom)) !important;
+        }
+        h1 {
+            margin: 18px 0 2px !important;
+            font-size: clamp(1rem, 4.2vw, 1.7rem) !important;
+        }
+        .subtitle {
+            margin-bottom: 6px !important;
+            font-size: clamp(0.7rem, 2.8vw, 0.88rem) !important;
+        }
+        .game {
+            margin-bottom: 4px !important;
+            flex: 0 1 auto;
+        }
+        .grid {
+            --cell: min(38px, calc((100vw - 20px) / 15), calc((100dvh - 165px) / 14)) !important;
+            padding: 4px !important;
+            gap: 1px !important;
+        }
+        .cell input {
+            font-size: clamp(0.7rem, calc(var(--cell) * 0.56), 1.05rem) !important;
+            line-height: 1 !important;
+        }
+        .cell .num {
+            font-size: clamp(0.38rem, calc(var(--cell) * 0.28), 0.6rem) !important;
+        }
+        .progress {
+            margin-top: 4px !important;
+            font-size: clamp(0.75rem, 2.8vw, 0.9rem) !important;
+        }
+        .clue-toast {
+            padding: 8px 12px !important;
+        }
+
     </style>
 </head>
 <body>
@@ -715,9 +762,23 @@
     }
   }
 
-  function selectWordAt(r, c) {
+  function selectWordAt(r, c, toggleIfSame) {
     var m = wordsAt(r, c);
     if (!m.length) return;
+    if (m.length > 1) {
+      var curIdx = -1;
+      for (var i = 0; i < m.length; i++) {
+        if (m[i].id === state.selected) curIdx = i;
+      }
+      if (curIdx !== -1) {
+        if (toggleIfSame) {
+          selectWord(m[(curIdx + 1) % m.length]);
+        } else {
+          selectWord(m[curIdx]);
+        }
+        return;
+      }
+    }
     selectWord(m[0]);
   }
 
@@ -783,12 +844,62 @@
           state.inputs[r + ',' + c] = inp;
 
           (function (inpEl, rr, cc) {
-            inpEl.addEventListener('click', function () { selectWordAt(rr, cc); });
+            var lastClickedCell = false;
+            inpEl.addEventListener('focus', function () {
+              selectWordAt(rr, cc, false);
+            });
+            inpEl.addEventListener('click', function () {
+              var wasSame = (document.activeElement === inpEl && lastClickedCell);
+              selectWordAt(rr, cc, wasSame);
+              lastClickedCell = true;
+              inpEl.select();
+            });
+            inpEl.addEventListener('blur', function () {
+              lastClickedCell = false;
+            });
             inpEl.addEventListener('input', function () {
               var v = inpEl.value.replace(/[^а-яА-ЯёЁa-zA-Z]/g, '').toUpperCase();
-              inpEl.value = v.slice(0, 1);
+              inpEl.value = v.length > 0 ? v.slice(-1) : '';
 
               checkAllWordsAt(rr, cc);
+
+              // Автопереход к следующей букве в активном слове
+              if (inpEl.value) {
+                var w = findWordById(state.selected);
+                if (!w || letterIndex(w, rr, cc) === -1) {
+                  var ws = wordsAt(rr, cc);
+                  w = ws.length ? ws[0] : null;
+                  if (w) selectWord(w);
+                }
+                if (w) {
+                  var idx = letterIndex(w, rr, cc);
+                  if (idx !== -1 && idx + 1 < w.answer.length) {
+                    var nextInp = getInput(w, idx + 1);
+                    if (nextInp) {
+                      nextInp.focus();
+                      nextInp.select();
+                    }
+                  }
+                }
+              }
+            });
+            inpEl.addEventListener('keydown', function (e) {
+              if (e.key === 'Backspace' && !inpEl.value) {
+                var w = findWordById(state.selected);
+                if (w) {
+                  var idx = letterIndex(w, rr, cc);
+                  if (idx > 0) {
+                    e.preventDefault();
+                    var prevInp = getInput(w, idx - 1);
+                    if (prevInp) {
+                      prevInp.value = '';
+                      prevInp.focus();
+                      var p = cellCoords(w, idx - 1);
+                      checkAllWordsAt(p.r, p.c);
+                    }
+                  }
+                }
+              }
             });
           })(inp, r, c);
         }
