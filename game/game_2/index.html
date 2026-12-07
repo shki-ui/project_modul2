@@ -162,6 +162,36 @@
             box-shadow: none;
         }
 
+    
+        /* === Адаптация под 100dvh без скролла === */
+        html, body {
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        canvas {
+            background: transparent !important;
+        }
+        .game-wrapper {
+            background: rgba(26, 51, 36, 0.72) !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .info-panel {
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 8px !important;
+        }
+        .restart-btn {
+            margin: 0 auto !important;
+            padding: 7px 24px !important;
+        }
+
     </style>
 </head>
 <body>
@@ -276,10 +306,10 @@
         const PLAYER_HEIGHT = 38;
         const PLATFORM_WIDTH = 60;
         const PLATFORM_HEIGHT = 14;
-        const GRAVITY = 0.34;
-        const JUMP_FORCE = -9.2;
-        const GIFT_JUMP_FORCE = -11.6;
-        const MOVE_SPEED = 5.2;
+        const GRAVITY = 0.22;
+        const JUMP_FORCE = -7.6;
+        const GIFT_JUMP_FORCE = -9.6;
+        const MOVE_SPEED = 3.6;
 
         const TREE_TOP_Y = -2300;
         const TREE_BASE_Y = 350;
@@ -287,8 +317,8 @@
         const TREE_BASE_WIDTH = 320;
         const TREE_TOP_WIDTH = 36;
 
-        const WIND_MIN = -0.24;
-        const WIND_MAX = 0.24;
+        const WIND_MIN = -0.15;
+        const WIND_MAX = 0.15;
 
         // ---------- ПЕРЕМЕННЫЕ ----------
         let player = {
@@ -677,10 +707,11 @@
 
         // ---------- ОТРИСОВКА ----------
         function draw() {
+            ctx.clearRect(0, 0, W, H);
             const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-            bgGrad.addColorStop(0, '#d4ecff');
-            bgGrad.addColorStop(0.5, '#e8f4ff');
-            bgGrad.addColorStop(1, '#c2e2ff');
+            bgGrad.addColorStop(0, 'rgba(212, 236, 255, 0.25)');
+            bgGrad.addColorStop(0.5, 'rgba(232, 244, 255, 0.18)');
+            bgGrad.addColorStop(1, 'rgba(194, 226, 255, 0.28)');
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, W, H);
 
@@ -1012,5 +1043,32 @@
         window.addEventListener('contextmenu', (e) => e.preventDefault());
     })();
 </script>
+
+    <script>
+        (function () {
+            function fitToViewport() {
+                const el = document.querySelector('.game-wrapper');
+                if (!el) return;
+                el.style.transform = '';
+                el.style.transformOrigin = 'center center';
+                const vw = window.innerWidth - 12;
+                const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight) - 16;
+                const rect = el.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const scale = Math.min(1, vw / rect.width, vh / rect.height);
+                if (scale < 0.99) {
+                    el.style.transform = 'scale(' + scale.toFixed(4) + ')';
+                }
+            }
+            window.addEventListener('load', fitToViewport);
+            window.addEventListener('resize', fitToViewport);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', fitToViewport);
+            }
+            setTimeout(fitToViewport, 120);
+            setTimeout(fitToViewport, 400);
+        })();
+    </script>
+
 </body>
 </html>
