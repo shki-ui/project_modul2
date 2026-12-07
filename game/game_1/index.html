@@ -361,6 +361,7 @@
                 if (isSolved()) {
                     winMessageEl.textContent = '🎉 Победа! Ты собрал пазл! 🎉';
                     winFlag = true;
+                    if (window.ARQuest) ARQuest.win(0, 'Ты собрал новогодний пазл! Следующая картинка открыта.');
                 } else {
                     winMessageEl.textContent = '';
                     winFlag = false;
@@ -368,6 +369,7 @@
             }
 
             function resetGame() {
+                if (window.ARQuest) ARQuest.resetModal();
                 cancelDrag();
                 moveCount = 0;
                 winFlag = false;
@@ -515,5 +517,6 @@
             init();
         })();
     </script>
+    <script src="../ar-helper.js"></script>
 </body>
 </html>
