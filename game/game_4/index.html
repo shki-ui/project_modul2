@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Собаки в ряд</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(145deg, #8ecae6 0%, #a2d2ff 100%);
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            padding: 16px;
+        }
+
+        .screen { display: none; }
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ===== ЭКРАН «ВЫБОР» ===== */
+        .setup-container {
+            background: #fef9e8;
+            border-radius: 48px 48px 32px 32px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.2), inset 0 0 0 2px #fff9e6;
+            padding: 28px 30px 34px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 6px solid #b08968;
+            position: relative;
+            max-width: 720px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .setup-hearts {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            border-radius: 42px 42px 26px 26px;
+        }
+
+        .setup-heart {
+            position: absolute;
+            font-size: 28px;
+            opacity: 0.35;
+            animation: heartFloat 6s ease-in-out infinite;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.15));
+        }
+
+        .setup-heart.h1 { top: 6%; left: 4%; font-size: 26px; animation-delay: 0s; }
+        .setup-heart.h2 { top: 12%; right: 5%; font-size: 32px; animation-delay: 1.2s; }
+        .setup-heart.h3 { bottom: 8%; left: 6%; font-size: 30px; animation-delay: 2.1s; }
+        .setup-heart.h4 { bottom: 12%; right: 4%; font-size: 26px; animation-delay: 0.8s; }
+        .setup-heart.h5 { top: 44%; left: 2%; font-size: 22px; animation-delay: 1.7s; }
+        .setup-heart.h6 { top: 40%; right: 2%; font-size: 24px; animation-delay: 2.6s; }
+        .setup-heart.h7 { top: 26%; left: 12%; font-size: 18px; animation-delay: 3.4s; }
+        .setup-heart.h8 { bottom: 30%; right: 10%; font-size: 20px; animation-delay: 0.4s; }
+
+        @keyframes heartFloat {
+            0%, 100% { transform: translateY(0) rotate(-8deg) scale(1); }
+            50% { transform: translateY(-14px) rotate(8deg) scale(1.15); }
+        }
+
+        .setup-title, .setup-subtitle, .setup-panel, .start-btn { position: relative; z-index: 2; }
+
+        .setup-title {
+            margin: 0 0 6px;
+            font-size: 2.1rem;
+            color: #4a3b2c;
+            text-shadow: 2px 2px 0 #e6d5b8;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .setup-title .title-face {
+            display: inline-flex;
+            width: 46px;
+            height: 46px;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+
+        .setup-subtitle {
+            margin: 0 0 20px;
+            font-size: 1rem;
+            color: #8a6d4a;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setup-subtitle .heart-emoji { animation: heartBeat 1.4s ease-in-out infinite; }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            30% { transform: scale(1.25); }
+            60% { transform: scale(0.95); }
+        }
+
+        .setup-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            background: #e9dac1;
+            border-radius: 32px;
+            padding: 22px 26px;
+            box-shadow: inset 0 -3px 0 #b08968, 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .setup-row { display: flex; flex-direction: column; gap: 8px; }
+
+        .setup-row .row-label {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #4a3b2c;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .setup-row .row-options { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .big-opt {
+            background: #fef9e8;
+            border: 2px solid #b08968;
+            color: #4a3b2c;
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 9px 18px;
+            border-radius: 22px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
+            box-shadow: 0 3px 0 #b08968;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .big-opt:hover { background: #fff3d6; }
+        .big-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 #b08968; }
+        .big-opt.selected {
+            background: #6b8c42;
+            color: #fff;
+            border-color: #4a6b2a;
+            box-shadow: 0 3px 0 #4a6b2a;
+        }
+
+        .difficulty-row { display: none; }
+        .difficulty-row.visible { display: flex; }
+        .breed2-row.hidden { display: none; }
+
+        .start-btn {
+            margin-top: 22px;
+            background: #e8553d;
+            border: none;
+            color: #fff;
+            font-size: 1.35rem;
+            font-weight: 800;
+            padding: 16px 52px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #a83a28, 0 10px 18px rgba(0,0,0,0.25);
+            transition: transform 0.05s, box-shadow 0.05s, background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 1px;
+            animation: startPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes startPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .start-btn:active { transform: translateY(5px); box-shadow: 0 2px 0 #a83a28, 0 6px 12px rgba(0,0,0,0.25); }
+        .start-btn:hover { background: #f06a52; }
+
+        /* ===== ЭКРАН «ИГРА» ===== */
+        .game-container {
+            background: #fef9e8;
+            border-radius: 48px 48px 32px 32px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.2), inset 0 0 0 2px #fff9e6;
+            padding: 20px 20px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 6px solid #b08968;
+            position: relative;
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: 1.9rem;
+            color: #4a3b2c;
+            text-shadow: 2px 2px 0 #e6d5b8;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .title-face {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            vertical-align: middle;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            background: #e9dac1;
+            border: 2px solid #b08968;
+            color: #4a3b2c;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #b08968;
+            transition: transform 0.05s, box-shadow 0.05s, background 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            z-index: 5;
+        }
+
+        .back-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b08968; }
+        .back-btn:hover { background: #fff3d6; }
+
+        .timers-panel {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 12px;
+            z-index: 3;
+            flex-wrap: wrap;
+        }
+
+        .timer-dog {
+            position: relative;
+            width: 120px;
+            height: 130px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .timer-dog.active {
+            transform: scale(1.06);
+            filter: drop-shadow(0 0 14px #ffd966) drop-shadow(0 0 4px #ffb347);
+        }
+
+        .timer-dog.active .timer-face { animation: timerPulse 1s ease-in-out infinite; }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        .timer-dog.low-time .timer-time {
+            color: #e8553d;
+            animation: blinkLow 0.7s ease-in-out infinite;
+        }
+
+        @keyframes blinkLow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .timer-face {
+            width: 110px;
+            height: 110px;
+            display: block;
+            transition: transform 0.2s;
+        }
+
+        .timer-time {
+            position: absolute;
+            top: 46px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Courier New', monospace;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #3d2e1e;
+            background: #fff9e6;
+            border-radius: 10px;
+            padding: 2px 8px;
+            border: 2px solid #8a5c34;
+            box-shadow: inset 0 -2px 0 #d4b48c, 0 2px 4px rgba(0,0,0,0.2);
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .timer-label {
+            margin-top: -6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #4a3b2c;
+            background: #e9dac1;
+            border-radius: 20px;
+            padding: 2px 10px;
+            box-shadow: inset 0 -2px 0 #b08968;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .timer-label .mini-face { display: inline-flex; width: 18px; height: 18px; }
+
+        .timer-btn {
+            margin-top: 4px;
+            background: #6b8c42;
+            border: none;
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #4a6b2a;
+            transition: transform 0.05s, box-shadow 0.05s, background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .timer-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #4a6b2a; }
+        .timer-btn:hover { background: #7fa34e; }
+        .timer-btn.stop { background: #e8553d; box-shadow: 0 3px 0 #a83a28; }
+        .timer-btn.stop:hover { background: #f06a52; }
+
+        .status {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #3d2e1e;
+            background: #e9dac1;
+            padding: 8px 28px;
+            border-radius: 40px;
+            margin-bottom: 14px;
+            box-shadow: inset 0 -3px 0 #b08968;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 56px;
+            text-align: center;
+            justify-content: center;
+            transition: background 0.3s;
+            z-index: 2;
+        }
+
+        .status.win-status {
+            background: #ffe28a;
+            box-shadow: inset 0 -3px 0 #d4a017, 0 0 20px #ffd966;
+            animation: celebrate 0.6s ease;
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            30% { transform: scale(1.08); }
+            60% { transform: scale(0.98); }
+            100% { transform: scale(1); }
+        }
+
+        .player-indicator { display: flex; align-items: center; gap: 8px; }
+
+        .player-indicator .dog-face {
+            width: 44px;
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .scene {
+            position: relative;
+            background: #7fa34e;
+            background-image:
+                radial-gradient(circle at 15% 25%, #8fb85a 6%, transparent 6%),
+                radial-gradient(circle at 85% 20%, #8fb85a 5%, transparent 5%),
+                radial-gradient(circle at 70% 80%, #8fb85a 7%, transparent 7%),
+                radial-gradient(circle at 30% 70%, #8fb85a 5%, transparent 5%),
+                repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 0 4px, transparent 4px 12px);
+            border-radius: 36px;
+            padding: 46px 40px 50px;
+            box-shadow: inset 0 0 0 6px #4a6b2a, inset 0 0 30px #2e4a1a, 0 12px 18px rgba(0,0,0,0.3);
+            border: 2px solid #3d5a1f;
+            overflow: hidden;
+        }
+
+        .tree {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            filter: drop-shadow(3px 5px 4px rgba(0,0,0,0.25));
+            animation: sway 4s ease-in-out infinite;
+        }
+
+        .tree.t1 { top: 6px; left: 10px; width: 74px; animation-delay: 0s; }
+        .tree.t2 { top: 10px; right: 14px; width: 88px; animation-delay: 0.8s; }
+        .tree.t3 { bottom: 4px; left: 12px; width: 80px; animation-delay: 1.5s; }
+        .tree.t4 { bottom: 2px; right: 8px; width: 68px; animation-delay: 0.4s; }
+        .tree.t5 { top: 46%; left: -6px; width: 56px; animation-delay: 1.1s; }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-1.5deg); }
+            50% { transform: rotate(1.5deg); }
+        }
+
+        .shop {
+            position: absolute;
+            bottom: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+            pointer-events: none;
+            width: 130px;
+            filter: drop-shadow(2px 4px 3px rgba(0,0,0,0.3));
+        }
+
+        .barrier {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            filter: drop-shadow(2px 3px 2px rgba(0,0,0,0.25));
+        }
+
+        .barrier.b1 { top: 120px; left: 4px; width: 42px; transform: rotate(-8deg); }
+        .barrier.b2 { top: 130px; right: 4px; width: 42px; transform: rotate(8deg); }
+        .barrier.b3 { bottom: 80px; left: 10px; width: 38px; transform: rotate(5deg); }
+        .barrier.b4 { bottom: 90px; right: 8px; width: 38px; transform: rotate(-5deg); }
+
+        .running-dog {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            filter: drop-shadow(2px 3px 2px rgba(0,0,0,0.3));
+        }
+
+        .running-dog.d1 { bottom: 14px; left: 22%; width: 48px; animation: runAcross 12s linear infinite; }
+        .running-dog.d2 { top: 58%; right: 22%; width: 44px; animation: runAcross 14s linear infinite reverse; animation-delay: 2s; }
+
+        @keyframes runAcross {
+            0% { transform: translateX(0) scaleX(1); }
+            45% { transform: translateX(140px) scaleX(1); }
+            50% { transform: translateX(140px) scaleX(-1); }
+            95% { transform: translateX(0) scaleX(-1); }
+            100% { transform: translateX(0) scaleX(1); }
+        }
+
+        .shop-dog {
+            position: absolute;
+            bottom: 10px;
+            left: calc(50% + 62px);
+            width: 34px;
+            z-index: 2;
+            pointer-events: none;
+            filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.3));
+            animation: tailWag 0.8s ease-in-out infinite;
+        }
+
+        @keyframes tailWag {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        .playing-dog {
+            position: absolute;
+            top: 8px;
+            left: 46%;
+            width: 40px;
+            z-index: 2;
+            pointer-events: none;
+            filter: drop-shadow(1px 2px 2px rgba(0,0,0,0.3));
+            animation: bounce 1.6s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .bone {
+            position: absolute;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.85;
+            font-size: 18px;
+        }
+
+        .bone.bn1 { bottom: 24px; left: 8%; transform: rotate(-15deg); }
+        .bone.bn2 { bottom: 18px; right: 10%; transform: rotate(20deg); }
+        .bone.bn3 { top: 30%; left: 3%; transform: rotate(10deg); }
+
+        .fence {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 4px 8px;
+            gap: 4px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .fence span {
+            font-size: 22px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            color: #5a3a1a;
+            text-shadow: 0 2px 2px rgba(0,0,0,0.25);
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+        }
+
+        .board-frame {
+            position: relative;
+            padding: 26px 30px;
+            z-index: 2;
+        }
+
+        .board-frame::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 28px;
+            background: linear-gradient(135deg, #c49a6c 0%, #b08968 50%, #9a7350 100%);
+            box-shadow:
+                inset 0 0 0 3px #8a5c34,
+                inset 0 0 0 7px #d4b48c,
+                0 8px 16px rgba(0,0,0,0.25);
+            z-index: -1;
+        }
+
+        .board-frame::after {
+            content: '';
+            position: absolute;
+            inset: 18px;
+            border-radius: 18px;
+            border: 3px dashed #8a5c34;
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .frame-pairs { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+
+        .pair {
+            position: absolute;
+            width: 52px;
+            height: 44px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3));
+            animation: pairBob 3s ease-in-out infinite;
+        }
+
+        .pair.p-top-1 { top: -10px; left: 8%; }
+        .pair.p-top-2 { top: -10px; left: 50%; transform: translateX(-50%); animation-delay: 0.4s; }
+        .pair.p-top-3 { top: -10px; right: 8%; animation-delay: 0.8s; }
+        .pair.p-bottom-1 { bottom: -10px; left: 10%; animation-delay: 1.2s; }
+        .pair.p-bottom-2 { bottom: -10px; left: 50%; transform: translateX(-50%); animation-delay: 1.6s; }
+        .pair.p-bottom-3 { bottom: -10px; right: 10%; animation-delay: 2s; }
+        .pair.p-left-1 { left: -12px; top: 25%; transform: rotate(-90deg); animation-delay: 0.6s; }
+        .pair.p-left-2 { left: -12px; bottom: 25%; transform: rotate(-90deg); animation-delay: 1.4s; }
+        .pair.p-right-1 { right: -12px; top: 25%; transform: rotate(90deg); animation-delay: 1s; }
+        .pair.p-right-2 { right: -12px; bottom: 25%; transform: rotate(90deg); animation-delay: 1.8s; }
+
+        @keyframes pairBob {
+            0%, 100% { margin-top: 0; }
+            50% { margin-top: -3px; }
+        }
+
+        .pair svg { width: 100%; height: 100%; display: block; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+            padding: 4px;
+        }
+
+        .cell {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: #4a3b2c;
+            box-shadow: inset 0 6px 8px rgba(0,0,0,0.5), 0 3px 0 #2e2218;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cell:hover {
+            transform: scale(1.04);
+            box-shadow: inset 0 6px 8px rgba(0,0,0,0.5), 0 5px 0 #2e2218;
+        }
+
+        .dog {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            padding-bottom: 2px;
+        }
+
+        .dog svg {
+            width: 82%;
+            height: 92%;
+            display: block;
+            filter: drop-shadow(0 3px 3px rgba(0,0,0,0.4));
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.2); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .empty { background: #4a3b2c; }
+
+        .win {
+            box-shadow: inset 0 6px 8px rgba(0,0,0,0.4), 0 0 0 4px #ffd966, 0 0 20px #ffb347 !important;
+            transition: box-shadow 0.2s;
+        }
+
+        .dog svg .right-eye {
+            transform-origin: 50% 50%;
+            transform-box: fill-box;
+            transition: transform 0.12s ease;
+        }
+        .dog svg .left-eye {
+            transform-origin: 50% 50%;
+            transform-box: fill-box;
+            transition: transform 0.12s ease;
+        }
+        .winking .dog svg .right-eye { animation: wink 0.75s ease-in-out; }
+        .winking .dog svg .left-eye { animation: wink 0.75s ease-in-out; }
+
+        @keyframes wink {
+            0%, 25%, 75%, 100% { transform: scaleY(1); }
+            45%, 60% { transform: scaleY(0.1); }
+        }
+
+        .winking .dog svg .mouth {
+            animation: smile 0.75s ease-in-out;
+            transform-origin: 50% 50%;
+            transform-box: fill-box;
+        }
+
+        @keyframes smile {
+            0%, 100% { transform: scale(1); }
+            45%, 60% { transform: scale(1.15, 1.2); }
+        }
+
+        .cell.winking::after {
+            content: '💛';
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-size: 16px;
+            animation: sparkle 0.75s ease-out forwards;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @keyframes sparkle {
+            0% { opacity: 0; transform: scale(0.3) translateY(0); }
+            30% { opacity: 1; transform: scale(1.1) translateY(-6px); }
+            100% { opacity: 0; transform: scale(0.6) translateY(-18px); }
+        }
+
+        .restart-btn {
+            margin-top: 18px;
+            background: #b08968;
+            border: none;
+            color: #fff9e6;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 12px 36px;
+            border-radius: 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #7a5c3e, 0 6px 12px rgba(0,0,0,0.2);
+            transition: transform 0.05s, box-shadow 0.05s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 1px;
+            z-index: 2;
+        }
+
+        .restart-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a5c3e, 0 6px 12px rgba(0,0,0,0.2); }
+        .restart-btn:hover { background: #c49a6c; }
+
+        /* ===== ВСПЛЫВАЮЩАЯ СОБАКА-ЭМОЦИЯ ===== */
+        .emotion-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .emotion-overlay.show { opacity: 1; }
+
+        .emotion-dog {
+            position: relative;
+            width: 260px;
+            height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: emotionPopIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes emotionPopIn {
+            0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+            70% { transform: scale(1.08) rotate(3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        .emotion-dog svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 12px 18px rgba(0,0,0,0.35));
+        }
+
+        .emotion-dog.happy {
+            animation: emotionPopIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+                       happyJump 0.7s ease-in-out 0.5s infinite;
+        }
+
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1) rotate(0); }
+            30% { transform: translateY(-22px) scale(1.06) rotate(-4deg); }
+            60% { transform: translateY(0) scale(0.98) rotate(4deg); }
+        }
+
+        .emotion-dog.sad {
+            animation: emotionPopIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+                       sadSway 2s ease-in-out 0.5s infinite;
+        }
+
+        @keyframes sadSway {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+
+        .emotion-caption {
+            position: absolute;
+            bottom: 18%;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-size: 1.3rem;
+            font-weight: 800;
+            padding: 8px 22px;
+            border-radius: 30px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+            animation: captionSlide 0.5s ease 0.3s both;
+        }
+
+        .emotion-caption.happy {
+            background: #ffe28a;
+            color: #7a3e1f;
+            box-shadow: 0 6px 0 #d4a017, 0 6px 12px rgba(0,0,0,0.25);
+            border: 3px solid #fff;
+        }
+
+        .emotion-caption.sad {
+            background: #cfe0ef;
+            color: #2e3a4a;
+            box-shadow: 0 6px 0 #8fa8c0, 0 6px 12px rgba(0,0,0,0.25);
+            border: 3px solid #fff;
+        }
+
+        @keyframes captionSlide {
+            0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            100% { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .emotion-sparkles { position: absolute; inset: -20px; pointer-events: none; }
+
+        .emotion-sparkles span {
+            position: absolute;
+            font-size: 30px;
+            animation: floatSparkle 2s ease-in-out infinite;
+        }
+
+        .emotion-sparkles span:nth-child(1) { top: 10%; left: 5%; animation-delay: 0s; }
+        .emotion-sparkles span:nth-child(2) { top: 20%; right: 3%; animation-delay: 0.3s; }
+        .emotion-sparkles span:nth-child(3) { bottom: 25%; left: 0%; animation-delay: 0.6s; }
+        .emotion-sparkles span:nth-child(4) { bottom: 15%; right: 8%; animation-delay: 0.9s; }
+        .emotion-sparkles span:nth-child(5) { top: 5%; left: 45%; animation-delay: 1.2s; }
+
+        @keyframes floatSparkle {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.9; }
+            50% { transform: translateY(-15px) scale(1.3); opacity: 1; }
+        }
+
+        .emotion-tears { position: absolute; inset: 0; pointer-events: none; }
+
+        .emotion-tears span {
+            position: absolute;
+            font-size: 26px;
+            animation: tearDrop 1.6s ease-in infinite;
+        }
+
+        .emotion-tears span:nth-child(1) { top: 40%; left: 30%; animation-delay: 0s; }
+        .emotion-tears span:nth-child(2) { top: 42%; right: 30%; animation-delay: 0.8s; }
+
+        @keyframes tearDrop {
+            0% { transform: translateY(0) scale(0.6); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(70px) scale(1); opacity: 0; }
+        }
+
+        @media (max-width: 680px) {
+            .setup-container { padding: 20px 16px 26px; border-radius: 32px; }
+            .setup-title { font-size: 1.5rem; }
+            .setup-title .title-face { width: 34px; height: 34px; }
+            .setup-panel { padding: 16px 14px; gap: 12px; }
+            .big-opt { font-size: 0.82rem; padding: 7px 13px; }
+            .start-btn { font-size: 1.1rem; padding: 13px 38px; }
+            .setup-heart { font-size: 20px; }
+            .setup-heart.h2, .setup-heart.h3 { font-size: 24px; }
+            .setup-heart.h7, .setup-heart.h8 { font-size: 14px; }
+
+            .cell { width: 50px; height: 50px; }
+            h1 { font-size: 1.4rem; }
+            .status { font-size: 1.05rem; padding: 6px 18px; min-height: 46px; }
+            .game-container { padding: 14px 10px 20px; border-radius: 32px; }
+            .board { gap: 6px; }
+            .scene { padding: 40px 28px 44px; border-radius: 28px; }
+            .player-indicator .dog-face { width: 34px; height: 34px; }
+            .title-face { width: 30px; height: 30px; }
+            .fence span { width: 22px; height: 22px; font-size: 16px; }
+            .tree.t1 { width: 52px; }
+            .tree.t2 { width: 60px; }
+            .tree.t3 { width: 56px; }
+            .tree.t4 { width: 48px; }
+            .tree.t5 { width: 40px; }
+            .shop { width: 92px; }
+            .barrier { width: 30px; }
+            .running-dog.d1, .running-dog.d2 { width: 34px; }
+            .shop-dog { width: 26px; left: calc(50% + 44px); }
+            .playing-dog { width: 30px; }
+            .cell.winking::after { font-size: 12px; }
+            .board-frame { padding: 20px 22px; }
+            .pair { width: 40px; height: 34px; }
+            .pair.p-top-1, .pair.p-bottom-1 { left: 4%; }
+            .pair.p-top-3, .pair.p-bottom-3 { right: 4%; }
+            .pair.p-left-1, .pair.p-left-2 { left: -10px; }
+            .pair.p-right-1, .pair.p-right-2 { right: -10px; }
+            .timer-dog { width: 96px; height: 108px; }
+            .timer-face { width: 88px; height: 88px; }
+            .timer-time { top: 36px; font-size: 0.95rem; padding: 1px 6px; }
+            .timer-label { font-size: 0.7rem; padding: 1px 8px; }
+            .timer-label .mini-face { width: 14px; height: 14px; }
+            .timer-btn { font-size: 0.7rem; padding: 3px 9px; }
+            .timers-panel { gap: 10px; }
+            .back-btn { font-size: 0.75rem; padding: 5px 10px; }
+            .emotion-dog { width: 200px; height: 220px; }
+            .emotion-caption { font-size: 1.05rem; padding: 6px 16px; }
+            .emotion-sparkles span, .emotion-tears span { font-size: 22px; }
+        }
+
+        @media (max-width: 440px) {
+            .setup-title { font-size: 1.25rem; }
+            .setup-title .title-face { width: 28px; height: 28px; }
+            .setup-subtitle { font-size: 0.85rem; }
+            .big-opt { font-size: 0.74rem; padding: 6px 10px; }
+            .start-btn { font-size: 1rem; padding: 12px 28px; }
+            .setup-heart { font-size: 16px; }
+            .setup-heart.h2, .setup-heart.h3 { font-size: 20px; }
+            .setup-heart.h7, .setup-heart.h8 { font-size: 12px; }
+
+            .cell { width: 40px; height: 40px; }
+            .board { gap: 5px; }
+            h1 { font-size: 1.2rem; }
+            .status { font-size: 0.9rem; padding: 4px 14px; min-height: 40px; gap: 6px; }
+            .player-indicator .dog-face { width: 28px; height: 28px; }
+            .title-face { width: 24px; height: 24px; }
+            .fence span { width: 18px; height: 18px; font-size: 13px; }
+            .scene { padding: 34px 18px 38px; border-radius: 22px; }
+            .tree.t1, .tree.t2, .tree.t3, .tree.t4 { width: 36px; }
+            .tree.t5 { width: 30px; }
+            .shop { width: 70px; bottom: 2px; }
+            .barrier { width: 24px; }
+            .running-dog.d1, .running-dog.d2 { width: 26px; }
+            .shop-dog { width: 20px; left: calc(50% + 32px); }
+            .playing-dog { width: 24px; }
+            .bone { font-size: 14px; }
+            .cell.winking::after { font-size: 10px; }
+            .board-frame { padding: 16px 16px; }
+            .pair { width: 32px; height: 28px; }
+            .pair.p-top-1, .pair.p-bottom-1 { left: 2%; }
+            .pair.p-top-3, .pair.p-bottom-3 { right: 2%; }
+            .pair.p-top-2, .pair.p-bottom-2 { width: 36px; }
+            .pair.p-left-1, .pair.p-left-2 { left: -8px; }
+            .pair.p-right-1, .pair.p-right-2 { right: -8px; }
+            .timer-dog { width: 84px; height: 96px; }
+            .timer-face { width: 76px; height: 76px; }
+            .timer-time { top: 30px; font-size: 0.82rem; padding: 1px 5px; border-width: 1.5px; }
+            .timer-label { font-size: 0.62rem; padding: 1px 6px; }
+            .timer-label .mini-face { width: 12px; height: 12px; }
+            .timer-btn { font-size: 0.62rem; padding: 2px 7px; }
+            .timers-panel { gap: 6px; }
+            .back-btn { font-size: 0.68rem; padding: 4px 8px; top: 8px; left: 8px; }
+            .emotion-dog { width: 170px; height: 190px; }
+            .emotion-caption { font-size: 0.9rem; padding: 5px 12px; }
+            .emotion-sparkles span, .emotion-tears span { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ЭКРАН «ВЫБОР» -->
+<div class="screen active" id="setupScreen">
+    <div class="setup-container">
+        <div class="setup-hearts" aria-hidden="true">
+            <span class="setup-heart h1">💗</span>
+            <span class="setup-heart h2">💖</span>
+            <span class="setup-heart h3">💕</span>
+            <span class="setup-heart h4">💗</span>
+            <span class="setup-heart h5">💞</span>
+            <span class="setup-heart h6">💖</span>
+            <span class="setup-heart h7">💕</span>
+            <span class="setup-heart h8">💞</span>
+        </div>
+
+        <h1 class="setup-title">
+            <span class="title-face" id="setupFace1"></span>
+            Собаки в ряд
+            <span class="title-face" id="setupFace2"></span>
+        </h1>
+        <p class="setup-subtitle">
+            <span class="heart-emoji">💗</span>
+            Настройте игру и вперёд!
+            <span class="heart-emoji">💗</span>
+        </p>
+
+        <div class="setup-panel">
+            <div class="setup-row">
+                <span class="row-label">👥 Соперник</span>
+                <div class="row-options" id="modeOptions">
+                    <button class="big-opt selected" data-mode="human">👥 С игроком</button>
+                    <button class="big-opt" data-mode="computer">🤖 С компьютером</button>
+                </div>
+            </div>
+
+            <div class="setup-row difficulty-row" id="difficultyRow">
+                <span class="row-label">🎚 Сложность</span>
+                <div class="row-options" id="difficultyOptions">
+                    <button class="big-opt" data-difficulty="easy">Лёгкая</button>
+                    <button class="big-opt selected" data-difficulty="medium">Средняя</button>
+                    <button class="big-opt" data-difficulty="hard">Сложная</button>
+                    <button class="big-opt" data-difficulty="hardcore">Хард</button>
+                </div>
+            </div>
+
+            <div class="setup-row">
+                <span class="row-label">🐕 За кого играет Игрок 1</span>
+                <div class="row-options" id="breedOptions1">
+                    <button class="big-opt selected" data-breed="doberman">Доберман</button>
+                    <button class="big-opt" data-breed="bulldog">Бульдог</button>
+                    <button class="big-opt" data-breed="corgi">Корги</button>
+                    <button class="big-opt" data-breed="dachshund">Такса</button>
+                </div>
+            </div>
+
+            <div class="setup-row breed2-row" id="breed2Row">
+                <span class="row-label">🐶 За кого играет Игрок 2</span>
+                <div class="row-options" id="breedOptions2">
+                    <button class="big-opt" data-breed="doberman">Доберман</button>
+                    <button class="big-opt selected" data-breed="retriever">Ретривер</button>
+                    <button class="big-opt" data-breed="bulldog">Бульдог</button>
+                    <button class="big-opt" data-breed="corgi">Корги</button>
+                    <button class="big-opt" data-breed="dachshund">Такса</button>
+                </div>
+            </div>
+
+            <!-- УБРАНЫ 5, 7, 10 мин; оставлены 30 сек и 2 мин -->
+            <div class="setup-row">
+                <span class="row-label">⏱ Время на партию</span>
+                <div class="row-options" id="timeOptions">
+                    <button class="big-opt" data-time="0.5">30 сек</button>
+                    <button class="big-opt selected" data-time="2">2 мин</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="start-btn" id="startBtn">
+            <span>🐾</span> Начать игру
+        </button>
+    </div>
+</div>
+
+<!-- ЭКРАН «ИГРА» -->
+<div class="screen" id="gameScreen">
+    <div class="game-container">
+        <button class="back-btn" id="backBtn">← Выбор</button>
+
+        <h1>
+            <span class="title-face" id="titleFace1"></span>
+            Собаки в ряд
+            <span class="title-face" id="titleFace2"></span>
+        </h1>
+
+        <div class="timers-panel">
+            <div class="timer-dog" id="timerDoberman">
+                <svg class="timer-face" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="60" cy="62" r="46" fill="#fff9e6" stroke="#8a5c34" stroke-width="4"/>
+                    <circle cx="60" cy="62" r="40" fill="#f5e6c8" stroke="#d4b48c" stroke-width="2"/>
+                    <g stroke="#8a5c34" stroke-width="2.5" stroke-linecap="round">
+                        <line x1="60" y1="28" x2="60" y2="36"/>
+                        <line x1="60" y1="88" x2="60" y2="96"/>
+                        <line x1="26" y1="62" x2="34" y2="62"/>
+                        <line x1="86" y1="62" x2="94" y2="62"/>
+                        <line x1="36" y1="38" x2="41" y2="43"/>
+                        <line x1="84" y1="38" x2="79" y2="43"/>
+                        <line x1="36" y1="86" x2="41" y2="81"/>
+                        <line x1="84" y1="86" x2="79" y2="81"/>
+                    </g>
+                    <ellipse cx="60" cy="100" rx="22" ry="14" fill="#1f1f26"/>
+                    <ellipse cx="60" cy="106" rx="13" ry="7" fill="#c9971e" opacity="0.85"/>
+                    <circle cx="52" cy="96" r="2.2" fill="#f5e6c8"/>
+                    <circle cx="68" cy="96" r="2.2" fill="#f5e6c8"/>
+                    <ellipse cx="60" cy="103" rx="3.5" ry="2.5" fill="#0d0d10"/>
+                </svg>
+                <div class="timer-time" id="timeDoberman">2:00</div>
+                <div class="timer-label">
+                    <span class="mini-face" id="miniDoberman"></span>
+                    <span id="labelPlayer1">Доберман</span>
+                </div>
+                <button class="timer-btn" id="btnDoberman">▶ Старт</button>
+            </div>
+
+            <div class="timer-dog" id="timerRetriever">
+                <svg class="timer-face" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="60" cy="62" r="46" fill="#fff9e6" stroke="#8a5c34" stroke-width="4"/>
+                    <circle cx="60" cy="62" r="40" fill="#fce3a8" stroke="#e0b040" stroke-width="2"/>
+                    <g stroke="#8a5c34" stroke-width="2.5" stroke-linecap="round">
+                        <line x1="60" y1="28" x2="60" y2="36"/>
+                        <line x1="60" y1="88" x2="60" y2="96"/>
+                        <line x1="26" y1="62" x2="34" y2="62"/>
+                        <line x1="86" y1="62" x2="94" y2="62"/>
+                        <line x1="36" y1="38" x2="41" y2="43"/>
+                        <line x1="84" y1="38" x2="79" y2="43"/>
+                        <line x1="36" y1="86" x2="41" y2="81"/>
+                        <line x1="84" y1="86" x2="79" y2="81"/>
+                    </g>
+                    <ellipse cx="22" cy="58" rx="12" ry="20" fill="#d99b2e" transform="rotate(15 22 58)"/>
+                    <ellipse cx="98" cy="58" rx="12" ry="20" fill="#d99b2e" transform="rotate(-15 98 58)"/>
+                    <ellipse cx="60" cy="100" rx="22" ry="14" fill="#f0b84a"/>
+                    <ellipse cx="60" cy="104" rx="14" ry="9" fill="#fce3a8"/>
+                    <circle cx="52" cy="96" r="2.2" fill="#3a2a10"/>
+                    <circle cx="68" cy="96" r="2.2" fill="#3a2a10"/>
+                    <ellipse cx="60" cy="102" rx="3.5" ry="2.5" fill="#2e1f0a"/>
+                    <ellipse cx="60" cy="108" rx="2.5" ry="1.8" fill="#e8778a"/>
+                </svg>
+                <div class="timer-time" id="timeRetriever">2:00</div>
+                <div class="timer-label">
+                    <span class="mini-face" id="miniRetriever"></span>
+                    <span id="labelPlayer2">Ретривер</span>
+                </div>
+                <button class="timer-btn" id="btnRetriever">▶ Старт</button>
+            </div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="scene" id="scene">
+            <svg class="tree t1" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                <rect x="42" y="70" width="16" height="50" rx="6" fill="#7a5230"/>
+                <circle cx="50" cy="45" r="34" fill="#3e7d32"/>
+                <circle cx="30" cy="58" r="24" fill="#4a8f3c"/>
+                <circle cx="70" cy="58" r="24" fill="#4a8f3c"/>
+                <circle cx="50" cy="30" r="24" fill="#5aa34a"/>
+                <circle cx="38" cy="40" r="5" fill="#7ec96a" opacity="0.7"/>
+                <circle cx="62" cy="52" r="4" fill="#7ec96a" opacity="0.6"/>
+            </svg>
+            <svg class="tree t2" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                <rect x="44" y="72" width="14" height="48" rx="6" fill="#8a5c34"/>
+                <ellipse cx="50" cy="40" rx="36" ry="36" fill="#2f6b28"/>
+                <ellipse cx="30" cy="55" rx="26" ry="24" fill="#3c8032"/>
+                <ellipse cx="70" cy="55" rx="26" ry="24" fill="#3c8032"/>
+                <ellipse cx="50" cy="26" rx="26" ry="22" fill="#4d9a3f"/>
+                <circle cx="40" cy="34" r="5" fill="#6fbf58" opacity="0.7"/>
+                <circle cx="66" cy="48" r="4" fill="#6fbf58" opacity="0.6"/>
+            </svg>
+            <svg class="tree t3" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                <rect x="42" y="74" width="16" height="46" rx="6" fill="#7a5230"/>
+                <circle cx="50" cy="40" r="30" fill="#367229"/>
+                <circle cx="28" cy="56" r="22" fill="#418534"/>
+                <circle cx="72" cy="56" r="22" fill="#418534"/>
+                <circle cx="50" cy="26" r="22" fill="#52a044"/>
+                <circle cx="36" cy="36" r="5" fill="#7ec96a" opacity="0.7"/>
+            </svg>
+            <svg class="tree t4" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                <rect x="44" y="76" width="12" height="44" rx="5" fill="#8a5c34"/>
+                <ellipse cx="50" cy="42" rx="32" ry="32" fill="#2f6b28"/>
+                <ellipse cx="32" cy="56" rx="24" ry="22" fill="#3c8032"/>
+                <ellipse cx="68" cy="56" rx="24" ry="22" fill="#3c8032"/>
+                <ellipse cx="50" cy="28" rx="22" ry="20" fill="#4d9a3f"/>
+                <circle cx="60" cy="38" r="4" fill="#6fbf58" opacity="0.6"/>
+            </svg>
+            <svg class="tree t5" viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+                <rect x="42" y="72" width="16" height="48" rx="6" fill="#7a5230"/>
+                <circle cx="50" cy="44" r="28" fill="#3a7a2e"/>
+                <circle cx="30" cy="58" r="20" fill="#478c37"/>
+                <circle cx="70" cy="58" r="20" fill="#478c37"/>
+                <circle cx="50" cy="32" r="20" fill="#56a347"/>
+            </svg>
+
+            <svg class="shop" viewBox="0 0 140 130" xmlns="http://www.w3.org/2000/svg">
+                <rect x="12" y="70" width="44" height="50" rx="4" fill="#c49a6c" stroke="#8a5c34" stroke-width="2"/>
+                <path d="M10 72 L34 46 L58 72 Z" fill="#a0522d" stroke="#7a3e1f" stroke-width="2"/>
+                <circle cx="34" cy="96" r="12" fill="#3d2b1a"/>
+                <rect x="18" y="78" width="32" height="10" rx="3" fill="#ffe28a"/>
+                <text x="34" y="86" font-size="8" font-weight="bold" fill="#7a3e1f" text-anchor="middle" font-family="Arial">ГАВ</text>
+                <rect x="64" y="56" width="66" height="64" rx="6" fill="#f5e6c8" stroke="#b08968" stroke-width="2"/>
+                <path d="M60 58 L97 28 L134 58 Z" fill="#e8553d"/>
+                <path d="M74 58 L97 36 L120 58 Z" fill="#fff9e6"/>
+                <path d="M84 58 L97 44 L110 58 Z" fill="#e8553d"/>
+                <rect x="82" y="86" width="20" height="34" rx="2" fill="#8a5c34"/>
+                <circle cx="98" cy="104" r="2" fill="#ffd966"/>
+                <rect x="70" y="72" width="18" height="18" rx="2" fill="#8ecae6" stroke="#b08968" stroke-width="1.5"/>
+                <rect x="106" y="72" width="18" height="18" rx="2" fill="#8ecae6" stroke="#b08968" stroke-width="1.5"/>
+                <rect x="72" y="58" width="50" height="12" rx="3" fill="#ffe28a" stroke="#b08968" stroke-width="1.5"/>
+                <text x="97" y="67" font-size="10" font-weight="bold" fill="#7a3e1f" text-anchor="middle" font-family="Arial">ЗОО-МАГАЗИН</text>
+            </svg>
+
+            <svg class="barrier b1" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="46" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="4" y="20" width="50" height="7" rx="3" fill="#e8553d"/>
+                <rect x="4" y="34" width="50" height="7" rx="3" fill="#fff9e6"/>
+                <rect x="4" y="48" width="50" height="7" rx="3" fill="#e8553d"/>
+            </svg>
+            <svg class="barrier b2" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="46" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="4" y="20" width="50" height="7" rx="3" fill="#2a7de1"/>
+                <rect x="4" y="34" width="50" height="7" rx="3" fill="#fff9e6"/>
+                <rect x="4" y="48" width="50" height="7" rx="3" fill="#2a7de1"/>
+            </svg>
+            <svg class="barrier b3" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="46" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="4" y="22" width="50" height="7" rx="3" fill="#f5c542"/>
+                <rect x="4" y="36" width="50" height="7" rx="3" fill="#fff9e6"/>
+                <rect x="4" y="50" width="50" height="7" rx="3" fill="#f5c542"/>
+            </svg>
+            <svg class="barrier b4" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+                <rect x="6" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="46" y="10" width="6" height="66" rx="3" fill="#8a5c34"/>
+                <rect x="4" y="22" width="50" height="7" rx="3" fill="#3aa55c"/>
+                <rect x="4" y="36" width="50" height="7" rx="3" fill="#fff9e6"/>
+                <rect x="4" y="50" width="50" height="7" rx="3" fill="#3aa55c"/>
+            </svg>
+
+            <svg class="running-dog d1" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="55" cy="48" rx="26" ry="15" fill="#c9971e"/>
+                <ellipse cx="40" cy="52" rx="10" ry="8" fill="#c9971e"/>
+                <circle cx="78" cy="38" r="13" fill="#e0b040"/>
+                <ellipse cx="88" cy="42" rx="7" ry="5" fill="#e0b040"/>
+                <circle cx="84" cy="36" r="2" fill="#2e1f0a"/>
+                <ellipse cx="90" cy="40" rx="2.5" ry="2" fill="#2e1f0a"/>
+                <path d="M70 28 Q76 22 80 26" stroke="#c9971e" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <rect x="40" y="56" width="5" height="14" rx="2" fill="#b8860b"/>
+                <rect x="52" y="56" width="5" height="14" rx="2" fill="#b8860b"/>
+                <rect x="64" y="56" width="5" height="14" rx="2" fill="#b8860b"/>
+                <path d="M30 44 Q22 40 24 32" stroke="#c9971e" stroke-width="5" fill="none" stroke-linecap="round"/>
+            </svg>
+            <svg class="running-dog d2" viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="55" cy="48" rx="26" ry="15" fill="#3a3a44"/>
+                <ellipse cx="40" cy="52" rx="10" ry="8" fill="#3a3a44"/>
+                <circle cx="78" cy="38" r="13" fill="#4a4a54"/>
+                <ellipse cx="88" cy="42" rx="7" ry="5" fill="#4a4a54"/>
+                <circle cx="84" cy="36" r="2" fill="#f5e6c8"/>
+                <ellipse cx="90" cy="40" rx="2.5" ry="2" fill="#0d0d10"/>
+                <path d="M70 26 Q76 20 80 24" stroke="#3a3a44" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <rect x="40" y="56" width="5" height="14" rx="2" fill="#2a2a32"/>
+                <rect x="52" y="56" width="5" height="14" rx="2" fill="#2a2a32"/>
+                <rect x="64" y="56" width="5" height="14" rx="2" fill="#2a2a32"/>
+                <path d="M30 44 Q22 40 24 32" stroke="#3a3a44" stroke-width="5" fill="none" stroke-linecap="round"/>
+            </svg>
+
+            <svg class="shop-dog" viewBox="0 0 80 70" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="40" cy="55" rx="20" ry="10" fill="#f0b84a"/>
+                <circle cx="40" cy="34" r="16" fill="#f0b84a"/>
+                <ellipse cx="28" cy="38" rx="6" ry="10" fill="#d99b2e"/>
+                <ellipse cx="52" cy="38" rx="6" ry="10" fill="#d99b2e"/>
+                <circle cx="34" cy="32" r="2.5" fill="#2e1f0a"/>
+                <circle cx="46" cy="32" r="2.5" fill="#2e1f0a"/>
+                <ellipse cx="40" cy="40" rx="4" ry="3" fill="#2e1f0a"/>
+                <ellipse cx="40" cy="44" rx="3" ry="2" fill="#e8778a"/>
+                <path d="M56 50 Q66 44 64 36" stroke="#f0b84a" stroke-width="6" fill="none" stroke-linecap="round"/>
+            </svg>
+
+            <svg class="playing-dog" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="40" cy="30" r="18" fill="#1f1f26"/>
+                <polygon points="24,14 32,32 16,34" fill="#1a1a1f"/>
+                <polygon points="56,14 48,32 64,34" fill="#1a1a1f"/>
+                <ellipse cx="40" cy="44" rx="12" ry="10" fill="#2a2a32"/>
+                <circle cx="33" cy="28" r="3" fill="#f5e6c8"/>
+                <circle cx="47" cy="28" r="3" fill="#f5e6c8"/>
+                <circle cx="33" cy="28" r="1.5" fill="#1a1a1a"/>
+                <circle cx="47" cy="28" r="1.5" fill="#1a1a1a"/>
+                <ellipse cx="40" cy="42" rx="4" ry="3" fill="#0d0d10"/>
+                <circle cx="68" cy="66" r="9" fill="#e8553d"/>
+                <circle cx="65" cy="63" r="2" fill="#ffb3a0"/>
+                <path d="M20 56 Q10 60 14 70" stroke="#1f1f26" stroke-width="6" fill="none" stroke-linecap="round"/>
+            </svg>
+
+            <span class="bone bn1">🦴</span>
+            <span class="bone bn2">🦴</span>
+            <span class="bone bn3">🦴</span>
+
+            <div class="fence" id="fence"></div>
+
+            <div class="board-frame">
+                <div class="frame-pairs" id="framePairs"></div>
+                <div class="board" id="board"></div>
+            </div>
+        </div>
+
+        <button class="restart-btn" id="restartBtn">
+            <span>⚔️</span> Реванш
+        </button>
+    </div>
+</div>
+
+<div class="emotion-overlay" id="emotionOverlay">
+    <div class="emotion-dog" id="emotionDog">
+        <div class="emotion-sparkles" id="emotionSparkles"></div>
+        <div class="emotion-tears" id="emotionTears"></div>
+        <div id="emotionDogSvg"></div>
+    </div>
+    <div class="emotion-caption" id="emotionCaption"></div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ===== КОНСТАНТЫ =====
+    const ROWS = 6;
+    const COLS = 7;
+    const EMPTY = 0;
+    const PLAYER1 = 1;
+    const PLAYER2 = 2;
+
+    // ===== НАСТРОЙКИ ИГРЫ =====
+    let gameMode = 'human';
+    let difficulty = 'medium';
+    let selectedTimeMinutes = 2;
+    let INITIAL_TIME = selectedTimeMinutes * 60;
+
+    let breedP1 = 'doberman';
+    let breedP2 = 'retriever';
+
+    // ===== SVG МОРДОЧКИ =====
+    const DOBERMAN_FACE_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="18,20 30,55 8,58" fill="#1a1a1f" stroke="#0d0d10" stroke-width="2"/>
+        <polygon points="82,20 70,55 92,58" fill="#1a1a1f" stroke="#0d0d10" stroke-width="2"/>
+        <polygon points="20,28 27,50 14,52" fill="#b8860b" opacity="0.7"/>
+        <polygon points="80,28 73,50 86,52" fill="#b8860b" opacity="0.7"/>
+        <ellipse cx="50" cy="52" rx="30" ry="32" fill="#1f1f26"/>
+        <circle cx="38" cy="42" r="5" fill="#c9971e"/>
+        <circle cx="62" cy="42" r="5" fill="#c9971e"/>
+        <ellipse cx="50" cy="68" rx="18" ry="20" fill="#2a2a32"/>
+        <ellipse cx="50" cy="78" rx="12" ry="9" fill="#c9971e" opacity="0.85"/>
+        <g class="left-eye"><ellipse cx="38" cy="50" rx="5.5" ry="6.5" fill="#f5e6c8"/><circle cx="38" cy="51" r="3.2" fill="#1a1a1a"/><circle cx="39.2" cy="49.8" r="1" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="62" cy="50" rx="5.5" ry="6.5" fill="#f5e6c8"/><circle cx="62" cy="51" r="3.2" fill="#1a1a1a"/><circle cx="63.2" cy="49.8" r="1" fill="#fff"/></g>
+        <ellipse cx="50" cy="66" rx="6" ry="4.5" fill="#0d0d10"/>
+        <ellipse cx="48" cy="64.8" rx="1.8" ry="1.2" fill="#555"/>
+        <g class="mouth"><path d="M50 70 Q46 76 42 74" stroke="#0d0d10" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 70 Q54 76 58 74" stroke="#0d0d10" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>
+    </svg>`;
+
+    const RETRIEVER_FACE_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="18" cy="55" rx="12" ry="22" fill="#d99b2e" transform="rotate(15 18 55)"/>
+        <ellipse cx="82" cy="55" rx="12" ry="22" fill="#d99b2e" transform="rotate(-15 82 55)"/>
+        <ellipse cx="18" cy="60" rx="8" ry="16" fill="#b87d1e" transform="rotate(15 18 60)" opacity="0.6"/>
+        <ellipse cx="82" cy="60" rx="8" ry="16" fill="#b87d1e" transform="rotate(-15 82 60)" opacity="0.6"/>
+        <ellipse cx="50" cy="52" rx="30" ry="30" fill="#f0b84a"/>
+        <ellipse cx="50" cy="68" rx="20" ry="20" fill="#fce3a8"/>
+        <circle cx="38" cy="42" r="4" fill="#fce3a8" opacity="0.8"/>
+        <circle cx="62" cy="42" r="4" fill="#fce3a8" opacity="0.8"/>
+        <g class="left-eye"><ellipse cx="38" cy="50" rx="5.5" ry="6.5" fill="#3a2a10"/><circle cx="39.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="62" cy="50" rx="5.5" ry="6.5" fill="#3a2a10"/><circle cx="63.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <ellipse cx="50" cy="65" rx="7" ry="5" fill="#2e1f0a"/>
+        <ellipse cx="47.8" cy="63.8" rx="2" ry="1.4" fill="#6b5230"/>
+        <g class="mouth"><path d="M50 70 Q45 77 40 74" stroke="#2e1f0a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 70 Q55 77 60 74" stroke="#2e1f0a" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="4" ry="3" fill="#e8778a"/></g>
+    </svg>`;
+
+    const BULLDOG_FACE_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="50" cy="54" rx="36" ry="34" fill="#d9b38c"/>
+        <ellipse cx="20" cy="58" rx="10" ry="14" fill="#c9a37a" transform="rotate(20 20 58)"/>
+        <ellipse cx="80" cy="58" rx="10" ry="14" fill="#c9a37a" transform="rotate(-20 80 58)"/>
+        <ellipse cx="50" cy="68" rx="28" ry="20" fill="#e8cba8"/>
+        <ellipse cx="50" cy="74" rx="22" ry="15" fill="#f0dcc4"/>
+        <path d="M28 46 Q42 40 50 46" stroke="#a87a52" stroke-width="1.8" fill="none"/>
+        <path d="M72 46 Q58 40 50 46" stroke="#a87a52" stroke-width="1.8" fill="none"/>
+        <g class="left-eye"><ellipse cx="38" cy="50" rx="5.5" ry="6" fill="#f5e6c8"/><circle cx="38" cy="51" r="3" fill="#3a2a10"/><circle cx="39" cy="50" r="1" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="62" cy="50" rx="5.5" ry="6" fill="#f5e6c8"/><circle cx="62" cy="51" r="3" fill="#3a2a10"/><circle cx="63" cy="50" r="1" fill="#fff"/></g>
+        <ellipse cx="50" cy="70" rx="7" ry="4.5" fill="#3a2a10"/>
+        <g class="mouth"><path d="M50 74 Q42 80 38 78" stroke="#3a2a10" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 74 Q58 80 62 78" stroke="#3a2a10" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="80" rx="5" ry="3" fill="#e8778a"/></g>
+    </svg>`;
+
+    const CORGI_FACE_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="22,30 28,4 44,24" fill="#e8a23a" stroke="#c9822a" stroke-width="2"/>
+        <polygon points="78,30 72,4 56,24" fill="#e8a23a" stroke="#c9822a" stroke-width="2"/>
+        <polygon points="28,26 31,12 40,23" fill="#f2a8b8"/>
+        <polygon points="72,26 69,12 60,23" fill="#f2a8b8"/>
+        <ellipse cx="50" cy="52" rx="32" ry="30" fill="#e8a23a"/>
+        <ellipse cx="50" cy="68" rx="24" ry="18" fill="#fff4e0"/>
+        <g class="left-eye"><ellipse cx="38" cy="50" rx="5.5" ry="6.5" fill="#3a2a10"/><circle cx="39.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="62" cy="50" rx="5.5" ry="6.5" fill="#3a2a10"/><circle cx="63.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <ellipse cx="50" cy="65" rx="7" ry="5" fill="#3a2a10"/>
+        <g class="mouth"><path d="M50 70 Q45 77 40 74" stroke="#3a2a10" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 70 Q55 77 60 74" stroke="#3a2a10" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="4" ry="3" fill="#e8778a"/></g>
+    </svg>`;
+
+    const DACHSHUND_FACE_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="22" cy="58" rx="11" ry="24" fill="#8a4b1e" transform="rotate(8 22 58)"/>
+        <ellipse cx="78" cy="58" rx="11" ry="24" fill="#8a4b1e" transform="rotate(-8 78 58)"/>
+        <ellipse cx="50" cy="52" rx="28" ry="30" fill="#a8602a"/>
+        <ellipse cx="50" cy="68" rx="18" ry="18" fill="#c98550"/>
+        <g class="left-eye"><ellipse cx="38" cy="50" rx="5.5" ry="6.5" fill="#2e1f0a"/><circle cx="39.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="62" cy="50" rx="5.5" ry="6.5" fill="#2e1f0a"/><circle cx="63.2" cy="48.8" r="1.8" fill="#fff"/></g>
+        <ellipse cx="50" cy="65" rx="7" ry="5" fill="#2e1f0a"/>
+        <g class="mouth"><path d="M50 70 Q45 77 40 74" stroke="#2e1f0a" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 70 Q55 77 60 74" stroke="#2e1f0a" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="77" rx="4" ry="3" fill="#e8778a"/></g>
+    </svg>`;
+
+    // ===== SVG ПОЛНЫЕ СОБАКИ =====
+    const DOBERMAN_FULL_SVG = `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30 86 Q16 88 20 74" stroke="#1f1f26" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="34" cy="100" rx="8" ry="5" fill="#1a1a1f"/>
+        <ellipse cx="46" cy="100" rx="8" ry="5" fill="#1a1a1f"/>
+        <ellipse cx="50" cy="80" rx="22" ry="24" fill="#1f1f26"/>
+        <ellipse cx="50" cy="82" rx="12" ry="14" fill="#2a2a32"/>
+        <ellipse cx="50" cy="90" rx="8" ry="7" fill="#c9971e" opacity="0.85"/>
+        <rect x="40" y="86" width="9" height="24" rx="4" fill="#1a1a1f"/>
+        <rect x="51" y="86" width="9" height="24" rx="4" fill="#1a1a1f"/>
+        <ellipse cx="44.5" cy="109" rx="6" ry="3.5" fill="#0d0d10"/>
+        <ellipse cx="55.5" cy="109" rx="6" ry="3.5" fill="#0d0d10"/>
+        <ellipse cx="50" cy="46" rx="20" ry="21" fill="#1f1f26"/>
+        <polygon points="34,34 38,8 50,26" fill="#1a1a1f" stroke="#0d0d10" stroke-width="1.5"/>
+        <polygon points="66,34 62,8 50,26" fill="#1a1a1f" stroke="#0d0d10" stroke-width="1.5"/>
+        <polygon points="37,28 39,15 46,24" fill="#c9971e" opacity="0.7"/>
+        <polygon points="63,28 61,15 54,24" fill="#c9971e" opacity="0.7"/>
+        <ellipse cx="50" cy="60" rx="12" ry="13" fill="#2a2a32"/>
+        <ellipse cx="50" cy="68" rx="8" ry="6" fill="#c9971e" opacity="0.85"/>
+        <circle cx="41" cy="38" r="3.5" fill="#c9971e"/>
+        <circle cx="59" cy="38" r="3.5" fill="#c9971e"/>
+        <g class="left-eye"><ellipse cx="41" cy="46" rx="4" ry="4.8" fill="#f5e6c8"/><circle cx="41" cy="47" r="2.4" fill="#1a1a1a"/><circle cx="41.8" cy="46" r="0.8" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="59" cy="46" rx="4" ry="4.8" fill="#f5e6c8"/><circle cx="59" cy="47" r="2.4" fill="#1a1a1a"/><circle cx="59.8" cy="46" r="0.8" fill="#fff"/></g>
+        <ellipse cx="50" cy="58" rx="4.5" ry="3.2" fill="#0d0d10"/>
+        <g class="mouth"><path d="M50 61 Q46 66 43 64" stroke="#0d0d10" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M50 61 Q54 66 57 64" stroke="#0d0d10" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>
+    </svg>`;
+
+    const RETRIEVER_FULL_SVG = `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M70 86 Q84 88 80 74" stroke="#f0b84a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="34" cy="100" rx="8" ry="5" fill="#d99b2e"/>
+        <ellipse cx="46" cy="100" rx="8" ry="5" fill="#d99b2e"/>
+        <ellipse cx="50" cy="80" rx="22" ry="24" fill="#f0b84a"/>
+        <ellipse cx="50" cy="82" rx="12" ry="14" fill="#fce3a8"/>
+        <rect x="40" y="86" width="9" height="24" rx="4" fill="#e0b040"/>
+        <rect x="51" y="86" width="9" height="24" rx="4" fill="#e0b040"/>
+        <ellipse cx="44.5" cy="109" rx="6" ry="3.5" fill="#c9971e"/>
+        <ellipse cx="55.5" cy="109" rx="6" ry="3.5" fill="#c9971e"/>
+        <ellipse cx="50" cy="46" rx="20" ry="20" fill="#f0b84a"/>
+        <ellipse cx="32" cy="50" rx="8" ry="16" fill="#d99b2e" transform="rotate(12 32 50)"/>
+        <ellipse cx="68" cy="50" rx="8" ry="16" fill="#d99b2e" transform="rotate(-12 68 50)"/>
+        <ellipse cx="50" cy="60" rx="14" ry="13" fill="#fce3a8"/>
+        <g class="left-eye"><ellipse cx="41" cy="46" rx="4" ry="4.8" fill="#3a2a10"/><circle cx="42" cy="45" r="1.4" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="59" cy="46" rx="4" ry="4.8" fill="#3a2a10"/><circle cx="60" cy="45" r="1.4" fill="#fff"/></g>
+        <ellipse cx="50" cy="57" rx="5" ry="3.6" fill="#2e1f0a"/>
+        <g class="mouth"><path d="M50 60 Q45 67 40 65" stroke="#2e1f0a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 60 Q55 67 60 65" stroke="#2e1f0a" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="67" rx="3.5" ry="2.8" fill="#e8778a"/></g>
+    </svg>`;
+
+    const BULLDOG_FULL_SVG = `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30 86 Q18 90 22 78" stroke="#c9a37a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="32" cy="100" rx="9" ry="5" fill="#b88a5e"/>
+        <ellipse cx="48" cy="100" rx="9" ry="5" fill="#b88a5e"/>
+        <ellipse cx="50" cy="82" rx="26" ry="22" fill="#d9b38c"/>
+        <ellipse cx="50" cy="84" rx="16" ry="13" fill="#f0dcc4"/>
+        <rect x="38" y="88" width="11" height="22" rx="5" fill="#c9a37a"/>
+        <rect x="51" y="88" width="11" height="22" rx="5" fill="#c9a37a"/>
+        <ellipse cx="43.5" cy="109" rx="7" ry="3.5" fill="#a87a52"/>
+        <ellipse cx="56.5" cy="109" rx="7" ry="3.5" fill="#a87a52"/>
+        <ellipse cx="50" cy="48" rx="26" ry="22" fill="#d9b38c"/>
+        <ellipse cx="34" cy="52" rx="8" ry="12" fill="#c9a37a" transform="rotate(20 34 52)"/>
+        <ellipse cx="66" cy="52" rx="8" ry="12" fill="#c9a37a" transform="rotate(-20 66 52)"/>
+        <ellipse cx="50" cy="64" rx="20" ry="15" fill="#e8cba8"/>
+        <ellipse cx="50" cy="68" rx="16" ry="11" fill="#f0dcc4"/>
+        <g class="left-eye"><ellipse cx="41" cy="44" rx="4" ry="4.5" fill="#f5e6c8"/><circle cx="41" cy="45" r="2.4" fill="#3a2a10"/><circle cx="41.8" cy="44" r="0.8" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="59" cy="44" rx="4" ry="4.5" fill="#f5e6c8"/><circle cx="59" cy="45" r="2.4" fill="#3a2a10"/><circle cx="59.8" cy="44" r="0.8" fill="#fff"/></g>
+        <ellipse cx="50" cy="62" rx="6" ry="4" fill="#3a2a10"/>
+        <g class="mouth"><path d="M50 66 Q44 72 40 70" stroke="#3a2a10" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 66 Q56 72 60 70" stroke="#3a2a10" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="72" rx="4" ry="2.5" fill="#e8778a"/></g>
+    </svg>`;
+
+    const CORGI_FULL_SVG = `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M70 84 Q84 86 80 74" stroke="#e8a23a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="36" cy="102" rx="8" ry="4.5" fill="#c9822a"/>
+        <ellipse cx="46" cy="102" rx="8" ry="4.5" fill="#c9822a"/>
+        <ellipse cx="50" cy="86" rx="22" ry="18" fill="#e8a23a"/>
+        <ellipse cx="50" cy="88" rx="12" ry="12" fill="#fff4e0"/>
+        <rect x="40" y="90" width="9" height="18" rx="4" fill="#e8a23a"/>
+        <rect x="51" y="90" width="9" height="18" rx="4" fill="#e8a23a"/>
+        <ellipse cx="44.5" cy="107" rx="6" ry="3" fill="#c9822a"/>
+        <ellipse cx="55.5" cy="107" rx="6" ry="3" fill="#c9822a"/>
+        <ellipse cx="50" cy="50" rx="20" ry="19" fill="#e8a23a"/>
+        <polygon points="36,36 40,12 52,30" fill="#e8a23a" stroke="#c9822a" stroke-width="1.5"/>
+        <polygon points="64,36 60,12 48,30" fill="#e8a23a" stroke="#c9822a" stroke-width="1.5"/>
+        <polygon points="39,32 41,20 48,29" fill="#f2a8b8"/>
+        <polygon points="61,32 59,20 52,29" fill="#f2a8b8"/>
+        <ellipse cx="50" cy="63" rx="14" ry="12" fill="#fff4e0"/>
+        <g class="left-eye"><ellipse cx="41" cy="48" rx="4" ry="4.5" fill="#3a2a10"/><circle cx="42" cy="47" r="1.3" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="59" cy="48" rx="4" ry="4.5" fill="#3a2a10"/><circle cx="60" cy="47" r="1.3" fill="#fff"/></g>
+        <ellipse cx="50" cy="60" rx="4.5" ry="3.2" fill="#3a2a10"/>
+        <g class="mouth"><path d="M50 63 Q45 69 41 67" stroke="#3a2a10" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M50 63 Q55 69 59 67" stroke="#3a2a10" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="69" rx="3.5" ry="2.5" fill="#e8778a"/></g>
+    </svg>`;
+
+    const DACHSHUND_FULL_SVG = `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+        <path d="M76 84 Q90 86 86 74" stroke="#8a4b1e" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="30" cy="104" rx="8" ry="4" fill="#8a4b1e"/>
+        <ellipse cx="42" cy="104" rx="8" ry="4" fill="#8a4b1e"/>
+        <ellipse cx="58" cy="104" rx="8" ry="4" fill="#8a4b1e"/>
+        <ellipse cx="70" cy="104" rx="8" ry="4" fill="#8a4b1e"/>
+        <ellipse cx="50" cy="88" rx="30" ry="14" fill="#a8602a"/>
+        <ellipse cx="50" cy="90" rx="22" ry="9" fill="#c98550"/>
+        <rect x="34" y="94" width="7" height="14" rx="3" fill="#8a4b1e"/>
+        <rect x="58" y="94" width="7" height="14" rx="3" fill="#8a4b1e"/>
+        <ellipse cx="50" cy="52" rx="18" ry="17" fill="#a8602a"/>
+        <ellipse cx="34" cy="56" rx="7" ry="15" fill="#8a4b1e" transform="rotate(10 34 56)"/>
+        <ellipse cx="66" cy="56" rx="7" ry="15" fill="#8a4b1e" transform="rotate(-10 66 56)"/>
+        <ellipse cx="50" cy="62" rx="13" ry="11" fill="#c98550"/>
+        <g class="left-eye"><ellipse cx="42" cy="50" rx="4" ry="4.5" fill="#2e1f0a"/><circle cx="43" cy="49" r="1.3" fill="#fff"/></g>
+        <g class="right-eye"><ellipse cx="58" cy="50" rx="4" ry="4.5" fill="#2e1f0a"/><circle cx="59" cy="49" r="1.3" fill="#fff"/></g>
+        <ellipse cx="50" cy="61" rx="4.5" ry="3.2" fill="#2e1f0a"/>
+        <g class="mouth"><path d="M50 64 Q45 70 41 68" stroke="#2e1f0a" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M50 64 Q55 70 59 68" stroke="#2e1f0a" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="70" rx="3.5" ry="2.5" fill="#e8778a"/></g>
+    </svg>`;
+
+    const PAW_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="50" cy="62" rx="22" ry="19" fill="#5a3a1a"/>
+        <ellipse cx="28" cy="36" rx="10" ry="12" fill="#5a3a1a"/>
+        <ellipse cx="50" cy="28" rx="10" ry="12" fill="#5a3a1a"/>
+        <ellipse cx="72" cy="36" rx="10" ry="12" fill="#5a3a1a"/>
+        <ellipse cx="86" cy="54" rx="8" ry="10" fill="#5a3a1a"/>
+        <ellipse cx="50" cy="62" rx="14" ry="11" fill="#7a5230" opacity="0.5"/>
+    </svg>`;
+
+    const PAIR_SVG = `<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="50" cy="76" rx="40" ry="4" fill="rgba(0,0,0,0.18)"/>
+        <g>
+            <ellipse cx="32" cy="58" rx="18" ry="14" fill="#f0b84a"/>
+            <circle cx="30" cy="36" r="15" fill="#f0b84a"/>
+            <ellipse cx="17" cy="36" rx="6" ry="11" fill="#d99b2e" transform="rotate(12 17 36)"/>
+            <ellipse cx="43" cy="36" rx="6" ry="11" fill="#d99b2e" transform="rotate(-12 43 36)"/>
+            <ellipse cx="30" cy="44" rx="9" ry="7" fill="#fce3a8"/>
+            <circle cx="25" cy="34" r="2.2" fill="#2e1f0a"/>
+            <circle cx="35" cy="34" r="2.2" fill="#2e1f0a"/>
+            <ellipse cx="30" cy="42" rx="2.6" ry="2" fill="#2e1f0a"/>
+            <path d="M30 45 Q27 49 24 47" stroke="#2e1f0a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <path d="M30 45 Q33 49 36 47" stroke="#2e1f0a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+            <path d="M40 58 Q56 52 58 60" stroke="#f0b84a" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M14 60 Q6 56 8 48" stroke="#f0b84a" stroke-width="6" fill="none" stroke-linecap="round"/>
+        </g>
+        <g>
+            <ellipse cx="68" cy="58" rx="17" ry="14" fill="#a0a8b8"/>
+            <circle cx="70" cy="36" r="15" fill="#a0a8b8"/>
+            <polygon points="58,26 62,12 70,24" fill="#a0a8b8"/>
+            <polygon points="82,26 78,12 70,24" fill="#a0a8b8"/>
+            <polygon points="61,24 63,16 68,23" fill="#f2a8b8"/>
+            <polygon points="79,24 77,16 72,23" fill="#f2a8b8"/>
+            <ellipse cx="70" cy="44" rx="9" ry="7" fill="#e8edf5"/>
+            <ellipse cx="65" cy="34" rx="2.4" ry="2.8" fill="#3aa55c"/>
+            <ellipse cx="75" cy="34" rx="2.4" ry="2.8" fill="#3aa55c"/>
+            <ellipse cx="65" cy="34" rx="0.9" ry="2.4" fill="#1a1a1a"/>
+            <ellipse cx="75" cy="34" rx="0.9" ry="2.4" fill="#1a1a1a"/>
+            <polygon points="70,41 68.6,43 71.4,43" fill="#e8778a"/>
+            <path d="M70 44 Q67 47 66 46" stroke="#2e1f0a" stroke-width="1" fill="none" stroke-linecap="round"/>
+            <path d="M70 44 Q73 47 74 46" stroke="#2e1f0a" stroke-width="1" fill="none" stroke-linecap="round"/>
+            <path d="M60 58 Q44 52 42 60" stroke="#a0a8b8" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M86 60 Q94 54 92 46" stroke="#a0a8b8" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M89 55 Q92 52 91 48" stroke="#5a5a6a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+        <path d="M50 30 C 48 26, 42 26, 42 31 C 42 35, 50 40, 50 40 C 50 40, 58 35, 58 31 C 58 26, 52 26, 50 30 Z" fill="#e8778a" opacity="0.9"/>
+    </svg>`;
+
+    function getEmotionSVG(breed, isHappy) {
+        const base = BREEDS[breed] ? BREEDS[breed].full : DACHSHUND_FULL_SVG;
+        const inner = base.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+        const tears = isHappy ? '' : `
+            <path d="M40 60 Q38 70 40 78 Q44 70 40 60 Z" fill="#8ecae6" opacity="0.9"/>
+            <path d="M60 60 Q58 70 60 78 Q64 70 60 60 Z" fill="#8ecae6" opacity="0.9"/>
+        `;
+        const sparkles = isHappy ? `
+            <text x="10" y="20" font-size="14">💛</text>
+            <text x="80" y="18" font-size="14">⭐</text>
+            <text x="6" y="60" font-size="12">✨</text>
+            <text x="84" y="70" font-size="12">💛</text>
+        ` : '';
+        return `<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">${inner}${tears}${sparkles}</svg>`;
+    }
+
+    const BREEDS = {
+        doberman: { name: 'Доберман', full: DOBERMAN_FULL_SVG, face: DOBERMAN_FACE_SVG },
+        retriever: { name: 'Ретривер', full: RETRIEVER_FULL_SVG, face: RETRIEVER_FACE_SVG },
+        bulldog: { name: 'Бульдог', full: BULLDOG_FULL_SVG, face: BULLDOG_FACE_SVG },
+        corgi: { name: 'Корги', full: CORGI_FULL_SVG, face: CORGI_FACE_SVG },
+        dachshund: { name: 'Такса', full: DACHSHUND_FULL_SVG, face: DACHSHUND_FACE_SVG }
+    };
+
+    function getBreedFullSVG(breed, w, h) {
+        w = w || '100%'; h = h || '100%';
+        return (BREEDS[breed] ? BREEDS[breed].full : DACHSHUND_FULL_SVG)
+            .replace('<svg ', `<svg width="${w}" height="${h}" `);
+    }
+    function getBreedFaceSVG(breed, w, h) {
+        w = w || '100%'; h = h || '100%';
+        return (BREEDS[breed] ? BREEDS[breed].face : DACHSHUND_FACE_SVG)
+            .replace('<svg ', `<svg width="${w}" height="${h}" `);
+    }
+    function getPawSVG(w, h) {
+        w = w || '100%'; h = h || '100%';
+        return PAW_SVG.replace('<svg ', `<svg width="${w}" height="${h}" `);
+    }
+    function getPairSVG(w, h) {
+        w = w || '100%'; h = h || '100%';
+        return PAIR_SVG.replace('<svg ', `<svg width="${w}" height="${h}" `);
+    }
+
+    // ===== СОСТОЯНИЕ =====
+    let board = [];
+    let currentPlayer = PLAYER1;
+    let gameOver = false;
+    let winCells = [];
+    let firstMoveMade = false;
+    let computerThinking = false;
+    let emotionTimeoutId = null;
+    let timeLeft = { [PLAYER1]: INITIAL_TIME, [PLAYER2]: INITIAL_TIME };
+    let runningTimer = null;
+    let intervalId = null;
+
+    // ===== DOM =====
+    const setupScreen = document.getElementById('setupScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const startBtn = document.getElementById('startBtn');
+    const backBtn = document.getElementById('backBtn');
+
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const restartBtn = document.getElementById('restartBtn');
+    const fenceEl = document.getElementById('fence');
+    const titleFace1 = document.getElementById('titleFace1');
+    const titleFace2 = document.getElementById('titleFace2');
+    const framePairsEl = document.getElementById('framePairs');
+
+    const setupFace1 = document.getElementById('setupFace1');
+    const setupFace2 = document.getElementById('setupFace2');
+
+    const timerP1El = document.getElementById('timerDoberman');
+    const timerP2El = document.getElementById('timerRetriever');
+    const timeP1El = document.getElementById('timeDoberman');
+    const timeP2El = document.getElementById('timeRetriever');
+    const btnP1 = document.getElementById('btnDoberman');
+    const btnP2 = document.getElementById('btnRetriever');
+    const miniP1 = document.getElementById('miniDoberman');
+    const miniP2 = document.getElementById('miniRetriever');
+    const labelP1 = document.getElementById('labelPlayer1');
+    const labelP2 = document.getElementById('labelPlayer2');
+
+    const modeOptionsEl = document.getElementById('modeOptions');
+    const timeOptionsEl = document.getElementById('timeOptions');
+    const difficultyRow = document.getElementById('difficultyRow');
+    const difficultyOptionsEl = document.getElementById('difficultyOptions');
+    const breed2Row = document.getElementById('breed2Row');
+    const breedOptions1 = document.getElementById('breedOptions1');
+    const breedOptions2 = document.getElementById('breedOptions2');
+
+    const emotionOverlay = document.getElementById('emotionOverlay');
+    const emotionDog = document.getElementById('emotionDog');
+    const emotionDogSvg = document.getElementById('emotionDogSvg');
+    const emotionCaption = document.getElementById('emotionCaption');
+    const emotionSparkles = document.getElementById('emotionSparkles');
+    const emotionTears = document.getElementById('emotionTears');
+
+    // ===== ЭКРАНЫ =====
+    function showSetupScreen() {
+        stopTimer();
+        hideEmotion();
+        setupScreen.classList.add('active');
+        gameScreen.classList.remove('active');
+        setupFace1.innerHTML = getBreedFaceSVG(breedP1);
+        setupFace2.innerHTML = getBreedFaceSVG(gameMode === 'computer' ? 'retriever' : breedP2);
+    }
+
+    function showGameScreen() {
+        setupScreen.classList.remove('active');
+        gameScreen.classList.add('active');
+        refreshPlayerVisuals();
+        resetGame();
+    }
+
+    // ===== ПАНЕЛЬ ВЫБОРА =====
+    function setupSetupPanel() {
+        modeOptionsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.big-opt');
+            if (!btn) return;
+            modeOptionsEl.querySelectorAll('.big-opt').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            gameMode = btn.dataset.mode;
+            if (gameMode === 'computer') {
+                difficultyRow.classList.add('visible');
+                breed2Row.classList.add('hidden');
+            } else {
+                difficultyRow.classList.remove('visible');
+                breed2Row.classList.remove('hidden');
+            }
+            setupFace1.innerHTML = getBreedFaceSVG(breedP1);
+            setupFace2.innerHTML = getBreedFaceSVG(gameMode === 'computer' ? 'retriever' : breedP2);
+        });
+
+        difficultyOptionsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.big-opt');
+            if (!btn) return;
+            difficultyOptionsEl.querySelectorAll('.big-opt').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            difficulty = btn.dataset.difficulty;
+        });
+
+        breedOptions1.addEventListener('click', (e) => {
+            const btn = e.target.closest('.big-opt');
+            if (!btn) return;
+            breedOptions1.querySelectorAll('.big-opt').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            breedP1 = btn.dataset.breed;
+            setupFace1.innerHTML = getBreedFaceSVG(breedP1);
+        });
+
+        breedOptions2.addEventListener('click', (e) => {
+            const btn = e.target.closest('.big-opt');
+            if (!btn) return;
+            breedOptions2.querySelectorAll('.big-opt').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            breedP2 = btn.dataset.breed;
+            if (gameMode !== 'computer') {
+                setupFace2.innerHTML = getBreedFaceSVG(breedP2);
+            }
+        });
+
+        timeOptionsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.big-opt');
+            if (!btn) return;
+            timeOptionsEl.querySelectorAll('.big-opt').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedTimeMinutes = parseFloat(btn.dataset.time);
+            INITIAL_TIME = Math.round(selectedTimeMinutes * 60);
+        });
+
+        startBtn.addEventListener('click', () => {
+            showGameScreen();
+        });
+
+        backBtn.addEventListener('click', () => {
+            showSetupScreen();
+        });
+    }
+
+    // ===== ЭМОЦИИ =====
+    function hideEmotion() {
+        emotionOverlay.classList.remove('show');
+        if (emotionTimeoutId) {
+            clearTimeout(emotionTimeoutId);
+            emotionTimeoutId = null;
+        }
+    }
+
+    function showEmotion(breed, isHappy) {
+        if (emotionTimeoutId) {
+            clearTimeout(emotionTimeoutId);
+            emotionTimeoutId = null;
+        }
+        emotionDog.classList.remove('happy', 'sad');
+        emotionCaption.classList.remove('happy', 'sad');
+        emotionSparkles.innerHTML = '';
+        emotionTears.innerHTML = '';
+
+        emotionDogSvg.innerHTML = getEmotionSVG(breed, isHappy);
+
+        if (isHappy) {
+            emotionDog.classList.add('happy');
+            emotionCaption.classList.add('happy');
+            emotionCaption.textContent = '🏆 Гав-гав! Победа! 🏆';
+            emotionSparkles.innerHTML = `<span>💛</span><span>⭐</span><span>🎉</span><span>💛</span><span>✨</span>`;
+        } else {
+            emotionDog.classList.add('sad');
+            emotionCaption.classList.add('sad');
+            emotionCaption.textContent = '😢 Гав... Проигрыш... 😢';
+            emotionTears.innerHTML = `<span>💧</span><span>💧</span>`;
+        }
+
+        emotionOverlay.classList.add('show');
+        emotionTimeoutId = setTimeout(() => {
+            emotionOverlay.classList.remove('show');
+            emotionTimeoutId = null;
+        }, 2500);
+    }
+
+    function showResultEmotions(winnerPlayer) {
+        const loserPlayer = winnerPlayer === PLAYER1 ? PLAYER2 : PLAYER1;
+        const winnerBreed = winnerPlayer === PLAYER1 ? breedP1 : breedP2;
+        const loserBreed = loserPlayer === PLAYER1 ? breedP1 : breedP2;
+
+        showEmotion(winnerBreed, true);
+
+        setTimeout(() => {
+            if (gameOver) {
+                showEmotion(loserBreed, false);
+            }
+        }, 2600);
+    }
+
+    // ===== ВИЗУАЛ =====
+    function refreshPlayerVisuals() {
+        titleFace1.innerHTML = getBreedFaceSVG(breedP1);
+        titleFace2.innerHTML = getBreedFaceSVG(breedP2);
+        miniP1.innerHTML = getBreedFaceSVG(breedP1);
+        miniP2.innerHTML = getBreedFaceSVG(breedP2);
+        labelP1.textContent = (BREEDS[breedP1] || BREEDS.dachshund).name;
+        labelP2.textContent = (BREEDS[breedP2] || BREEDS.dachshund).name;
+        updateStatusForCurrentPlayer();
+    }
+
+    function formatTime(seconds) {
+        if (seconds < 0) seconds = 0;
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimersDisplay() {
+        timeP1El.textContent = formatTime(timeLeft[PLAYER1]);
+        timeP2El.textContent = formatTime(timeLeft[PLAYER2]);
+        timerP1El.classList.toggle('active', runningTimer === PLAYER1);
+        timerP2El.classList.toggle('active', runningTimer === PLAYER2);
+        timerP1El.classList.toggle('low-time', timeLeft[PLAYER1] <= 10 && timeLeft[PLAYER1] > 0);
+        timerP2El.classList.toggle('low-time', timeLeft[PLAYER2] <= 10 && timeLeft[PLAYER2] > 0);
+        btnP1.textContent = runningTimer === PLAYER1 ? '⏸ Стоп' : '▶ Старт';
+        btnP2.textContent = runningTimer === PLAYER2 ? '⏸ Стоп' : '▶ Старт';
+        btnP1.classList.toggle('stop', runningTimer === PLAYER1);
+        btnP2.classList.toggle('stop', runningTimer === PLAYER2);
+    }
+
+    function startTimer(player) {
+        if (gameOver) return;
+        if (runningTimer === player) return;
+        stopTimer();
+        runningTimer = player;
+        intervalId = setInterval(() => {
+            timeLeft[player]--;
+            if (timeLeft[player] <= 0) {
+                timeLeft[player] = 0;
+                updateTimersDisplay();
+                stopTimer();
+                gameOver = true;
+                const loser = player;
+                const winner = player === PLAYER1 ? PLAYER2 : PLAYER1;
+                const loserBreed = loser === PLAYER1 ? breedP1 : breedP2;
+                const winnerBreed = winner === PLAYER1 ? breedP1 : breedP2;
+                statusEl.classList.add('win-status');
+                statusEl.innerHTML = `<span class="player-indicator">
+                    <span class="dog-face">${getBreedFaceSVG(winnerBreed)}</span>
+                    <span>⏰ Время ${(BREEDS[loserBreed] || BREEDS.dachshund).name}а вышло! Победил ${(BREEDS[winnerBreed] || BREEDS.dachshund).name}! 🏆</span>
+                </span>`;
+                showResultEmotions(winner);
+                return;
+            }
+            updateTimersDisplay();
+        }, 1000);
+        updateTimersDisplay();
+    }
+
+    function stopTimer() {
+        if (intervalId) { clearInterval(intervalId); intervalId = null; }
+        runningTimer = null;
+        updateTimersDisplay();
+    }
+
+    btnP1.addEventListener('click', () => {
+        if (gameOver) return;
+        if (runningTimer === PLAYER1) stopTimer();
+        else startTimer(PLAYER1);
+    });
+    btnP2.addEventListener('click', () => {
+        if (gameOver) return;
+        if (runningTimer === PLAYER2) stopTimer();
+        else startTimer(PLAYER2);
+    });
+
+    // ===== РЕНДЕР =====
+    function renderFence() {
+        fenceEl.innerHTML = '';
+        for (let i = 0; i < 7; i++) {
+            const span = document.createElement('span');
+            span.innerHTML = getPawSVG();
+            fenceEl.appendChild(span);
+        }
+    }
+
+    function renderFramePairs() {
+        const pairs = ['p-top-1','p-top-2','p-top-3','p-bottom-1','p-bottom-2','p-bottom-3','p-left-1','p-left-2','p-right-1','p-right-2'];
+        framePairsEl.innerHTML = '';
+        pairs.forEach(cls => {
+            const div = document.createElement('div');
+            div.className = 'pair ' + cls;
+            div.innerHTML = getPairSVG();
+            framePairsEl.appendChild(div);
+        });
+    }
+
+    // ===== ДОСКА =====
+    function createEmptyBoard() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(EMPTY));
+    }
+
+    function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell empty';
+                cell.dataset.row = r;
+                cell.dataset.col = c;
+                if (board[r][c] !== EMPTY) {
+                    const breed = board[r][c] === PLAYER1 ? breedP1 : breedP2;
+                    const dog = document.createElement('div');
+                    dog.className = 'dog';
+                    dog.innerHTML = getBreedFullSVG(breed);
+                    cell.appendChild(dog);
+                    cell.classList.remove('empty');
+                }
+                if (winCells.some(w => w[0] === r && w[1] === c)) {
+                    cell.classList.add('win');
+                }
+                cell.addEventListener('click', () => handleCellClick(c));
+                boardEl.appendChild(cell);
+            }
+        }
+    }
+
+    function handleCellClick(col) {
+        if (gameOver || computerThinking) return;
+        if (gameMode === 'computer' && currentPlayer !== PLAYER1) return;
+        dropPiece(col, currentPlayer);
+    }
+
+    function findLowestRow(col) {
+        for (let r = ROWS - 1; r >= 0; r--) {
+            if (board[r][col] === EMPTY) return r;
+        }
+        return -1;
+    }
+
+    function dropPiece(col, player) {
+        const row = findLowestRow(col);
+        if (row === -1) return false;
+
+        board[row][col] = player;
+        currentPlayer = player === PLAYER1 ? PLAYER2 : PLAYER1;
+        firstMoveMade = true;
+
+        if (!checkWin(row, col, player)) {
+            renderBoard();
+            if (!isBoardFull()) {
+                updateStatusForCurrentPlayer();
+                if (gameMode === 'computer' && currentPlayer === PLAYER2) {
+                    computerThinking = true;
+                    setTimeout(() => {
+                        if (!gameOver) computerMove();
+                        computerThinking = false;
+                    }, 450);
+                }
+            } else {
+                renderBoard();
+                finishDraw();
+            }
+        } else {
+            renderBoard();
+            markWinningCells(row, col, player);
+            renderBoard();
+            finishWin(player);
+        }
+        return true;
+    }
+
+    function getWinningCells(row, col, player) {
+        const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        for (const [dr, dc] of directions) {
+            const cells = [[row, col]];
+            for (let step = 1; step < 4; step++) {
+                const r = row + dr * step, c = col + dc * step;
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] !== player) break;
+                cells.push([r, c]);
+            }
+            for (let step = 1; step < 4; step++) {
+                const r = row - dr * step, c = col - dc * step;
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS || board[r][c] !== player) break;
+                cells.unshift([r, c]);
+            }
+            if (cells.length >= 4) return cells.slice(0, 4);
+        }
+        return [];
+    }
+
+    function checkWin(row, col, player) {
+        return getWinningCells(row, col, player).length >= 4;
+    }
+
+    function markWinningCells(row, col, player) {
+        winCells = getWinningCells(row, col, player);
+    }
+
+    function isBoardFull() {
+        for (let c = 0; c < COLS; c++) {
+            if (board[0][c] === EMPTY) return false;
+        }
+        return true;
+    }
+
+    // ===== КОМПЬЮТЕР =====
+    function computerMove() {
+        if (gameOver) return;
+        const available = [];
+        for (let c = 0; c < COLS; c++) {
+            if (findLowestRow(c) !== -1) available.push(c);
+        }
+        if (available.length === 0) return;
+
+        let col;
+        if (difficulty === 'easy') {
+            // Случайный ход
+            col = available[Math.floor(Math.random() * available.length)];
+        } else if (difficulty === 'medium') {
+            // 50% — попытка выиграть/заблокировать, иначе случайно
+            col = findWinningMove(PLAYER2) ?? findWinningMove(PLAYER1);
+            if (col == null) {
+                col = Math.random() < 0.5
+                    ? available[Math.floor(Math.random() * available.length)]
+                    : bestHeuristicMove(available);
+            }
+        } else if (difficulty === 'hard') {
+            col = findWinningMove(PLAYER2) ?? findWinningMove(PLAYER1) ?? bestHeuristicMove(available);
+        } else { // hardcore
+            col = findWinningMove(PLAYER2) ?? findWinningMove(PLAYER1) ?? minimaxMove(available, 4);
+        }
+        if (col == null) col = available[0];
+        dropPiece(col, PLAYER2);
+    }
+
+    function findWinningMove(player) {
+        for (let c = 0; c < COLS; c++) {
+            const r = findLowestRow(c);
+            if (r === -1) continue;
+            board[r][c] = player;
+            const win = checkWin(r, c, player);
+            board[r][c] = EMPTY;
+            if (win) return c;
+        }
+        return null;
+    }
+
+    function bestHeuristicMove(available) {
+        let bestCol = available[0];
+        let bestScore = -Infinity;
+        for (const c of available) {
+            const r = findLowestRow(c);
+            if (r === -1) continue;
+            let score = 0;
+            // Центр предпочтительнее
+            score += (3 - Math.abs(3 - c)) * 2;
+            board[r][c] = PLAYER2;
+            score += countPotential(r, c, PLAYER2) * 3;
+            score -= countPotential(r, c, PLAYER1) * 2;
+            board[r][c] = EMPTY;
+            if (score > bestScore) {
+                bestScore = score;
+                bestCol = c;
+            }
+        }
+        return bestCol;
+    }
+
+    function countPotential(row, col, player) {
+        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        let total = 0;
+        for (const [dr, dc] of dirs) {
+            let count = 0;
+            for (let step = 1; step < 4; step++) {
+                const r = row + dr * step, c = col + dc * step;
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
+                if (board[r][c] === player) count++;
+                else if (board[r][c] === EMPTY) break;
+                else break;
+            }
+            for (let step = 1; step < 4; step++) {
+                const r = row - dr * step, c = col - dc * step;
+                if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
+                if (board[r][c] === player) count++;
+                else if (board[r][c] === EMPTY) break;
+                else break;
+            }
+            total += count;
+        }
+        return total;
+    }
+
+    function minimaxMove(available, depth) {
+        let bestCol = available[0];
+        let bestScore = -Infinity;
+        for (const c of available) {
+            const r = findLowestRow(c);
+            if (r === -1) continue;
+            board[r][c] = PLAYER2;
+            const score = minimax(depth - 1, false, -Infinity, Infinity);
+            board[r][c] = EMPTY;
+            if (score > bestScore) {
+                bestScore = score;
+                bestCol = c;
+            }
+        }
+        return bestCol;
+    }
+
+    function evaluateBoard() {
+        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+        let score = 0;
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const p = board[r][c];
+                if (p === EMPTY) continue;
+                for (const [dr, dc] of dirs) {
+                    const r2 = r + dr * 3, c2 = c + dc * 3;
+                    if (r2 < 0 || r2 >= ROWS || c2 < 0 || c2 >= COLS) continue;
+                    const line = [p];
+                    for (let k = 1; k < 4; k++) line.push(board[r + dr * k][c + dc * k]);
+                    if (line.every(x => x === PLAYER2)) score += 100;
+                    else if (line.every(x => x === PLAYER1)) score -= 100;
+                    else if (line.filter(x => x === PLAYER2).length === 3) score += 10;
+                    else if (line.filter(x => x === PLAYER1).length === 3) score -= 10;
+                }
+            }
+        }
+        return score;
+    }
+
+    function minimax(depth, maximizing, alpha, beta) {
+        if (isBoardFull()) return evaluateBoard();
+        if (depth === 0) return evaluateBoard();
+
+        const avail = [];
+        for (let c = 0; c < COLS; c++) if (findLowestRow(c) !== -1) avail.push(c);
+
+        if (maximizing) {
+            let val = -Infinity;
+            for (const c of avail) {
+                const r = findLowestRow(c);
+                board[r][c] = PLAYER2;
+                if (checkWin(r, c, PLAYER2)) {
+                    board[r][c] = EMPTY;
+                    return 10000 + depth;
+                }
+                val = Math.max(val, minimax(depth - 1, false, alpha, beta));
+                board[r][c] = EMPTY;
+                alpha = Math.max(alpha, val);
+                if (beta <= alpha) break;
+            }
+            return val;
+        } else {
+            let val = Infinity;
+            for (const c of avail) {
+                const r = findLowestRow(c);
+                board[r][c] = PLAYER1;
+                if (checkWin(r, c, PLAYER1)) {
+                    board[r][c] = EMPTY;
+                    return -10000 - depth;
+                }
+                val = Math.min(val, minimax(depth - 1, true, alpha, beta));
+                board[r][c] = EMPTY;
+                beta = Math.min(beta, val);
+                if (beta <= alpha) break;
+            }
+            return val;
+        }
+    }
+
+    // ===== ЗАВЕРШЕНИЕ =====
+    function finishWin(winner) {
+        gameOver = true;
+        stopTimer();
+        const breed = winner === PLAYER1 ? breedP1 : breedP2;
+        statusEl.classList.add('win-status');
+        statusEl.innerHTML = `<span class="player-indicator">
+            <span class="dog-face">${getBreedFaceSVG(breed)}</span>
+            <span>🏆 ${(BREEDS[breed] || BREEDS.dachshund).name} победил! 🏆</span>
+        </span>`;
+        // Подмигивание выигрышных собак
+        setTimeout(() => {
+            winCells.forEach(([r, c]) => {
+                const idx = r * COLS + c;
+                const cell = boardEl.children[idx];
+                if (cell) {
+                    cell.classList.add('winking');
+                    setTimeout(() => cell.classList.remove('winking'), 800);
+                }
+            });
+        }, 300);
+        showResultEmotions(winner);
+    }
+
+    function finishDraw() {
+        gameOver = true;
+        stopTimer();
+        statusEl.classList.add('win-status');
+        statusEl.innerHTML = `<span class="player-indicator">
+            <span>🤝 Ничья! Все собаки молодцы! 🤝</span>
+        </span>`;
+    }
+
+    // ===== СБРОС =====
+    function updateStatusForCurrentPlayer() {
+        if (gameOver) return;
+        const breed = currentPlayer === PLAYER1 ? breedP1 : breedP2;
+        const name = (BREEDS[breed] || BREEDS.dachshund).name;
+        const prefix = (gameMode === 'computer' && currentPlayer === PLAYER2) ? '🤖 ' : '';
+        statusEl.classList.remove('win-status');
+        statusEl.innerHTML = `<span class="player-indicator">
+            <span class="dog-face">${getBreedFaceSVG(breed)}</span>
+            <span>${prefix}Ход ${name}а</span>
+        </span>`;
+    }
+
+    function resetGame() {
+        board = createEmptyBoard();
+        currentPlayer = PLAYER1;
+        gameOver = false;
+        winCells = [];
+        firstMoveMade = false;
+        computerThinking = false;
+        timeLeft = { [PLAYER1]: INITIAL_TIME, [PLAYER2]: INITIAL_TIME };
+        stopTimer();
+        hideEmotion();
+        updateTimersDisplay();
+        renderFence();
+        renderFramePairs();
+        renderBoard();
+        updateStatusForCurrentPlayer();
+        statusEl.classList.remove('win-status');
+    }
+
+    restartBtn.addEventListener('click', () => {
+        resetGame();
+    });
+
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    function init() {
+        setupSetupPanel();
+        showSetupScreen();
+    }
+
+    init();
+})();
+</script>
+</body>
+</html> 

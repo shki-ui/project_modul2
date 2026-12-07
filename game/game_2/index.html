@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Снеговик на Ёлке</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background: #12241a;
+            min-height: 100vh; display: flex; justify-content: center; align-items: center;
+            font-family: 'Segoe UI', 'Arial', sans-serif; padding: 12px; margin: 0;
+        }
+        .game-wrapper {
+            background: #1a3324;
+            padding: 12px 12px 16px;
+            border-radius: 16px;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+            border: 1px solid #5a2a2a;
+            position: relative;
+        }
+        canvas {
+            display: block; width: 100%; max-width: 420px; height: auto;
+            border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+            background: #d4ecff; cursor: pointer; margin: 0 auto; touch-action: none;
+        }
+        .info-panel {
+            display: flex; justify-content: space-between; align-items: center;
+            margin: 10px 4px 0; color: #cfe3d6;
+            font-size: 0.9rem; letter-spacing: 0.3px;
+        }
+        .score {
+            background: #2a1e1e;
+            padding: 5px 12px; border-radius: 8px;
+            border: 1px solid #6b2e2e;
+            color: #e8cfcf; font-size: 0.85rem; display: flex; align-items: center; gap: 5px;
+        }
+        .wind-badge {
+            color: #e8a0a0; font-size: 0.75rem; padding: 2px 6px;
+            border-radius: 6px; margin-left: 4px; border: 1px solid #7a3a3a;
+            background: #3a1c1c;
+            letter-spacing: 0.3px; opacity: 0.95;
+        }
+        .restart-btn {
+            background: #8f2d2d;
+            border: 1px solid #b04a4a; border-radius: 8px;
+            padding: 5px 12px; font-size: 0.82rem; color: #f5e0e0;
+            cursor: pointer; letter-spacing: 0.3px;
+            transition: background 0.15s ease;
+        }
+        .restart-btn:hover { background: #a33535; }
+        .restart-btn:active { background: #722222; }
+        .hint {
+            text-align: center; margin-top: 6px; color: #b87a7a; font-size: 0.72rem;
+            letter-spacing: 0.3px;
+        }
+    </style>
+</head>
+<body>
+<div>
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+        <div class="info-panel">
+            <div class="score">🎄 <span id="scoreDisplay">0</span> м <span class="wind-badge" id="windIndicator">🌬️</span></div>
+            <button class="restart-btn" id="restartButton">Заново</button>
+        </div>
+        <div class="hint">← → / A D / мышь / палец</div>
+    </div>
+</div>
+<script>
+    (function() {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const windIndicator = document.getElementById('windIndicator');
+
+        // ---------- ЗАГРУЗКА ВАШЕГО ИЗОБРАЖЕНИЯ ----------
+        // Файл pers.png должен лежать в той же папке, что и этот HTML-файл
+        const playerImg = new Image();
+        playerImg.src = 'pers.png';
+        let playerImgReady = false;
+        playerImg.onload = () => { playerImgReady = true; };
+        playerImg.onerror = () => {
+            console.warn('Не удалось загрузить pers.png. Будет использован векторный снеговик.');
+            playerImgReady = false;
+        };
+
+        // ---------- КОНСТАНТЫ ----------
+        const W = 400, H = 600;
+        const PLAYER_WIDTH = 38;
+        const PLAYER_HEIGHT = 38;
+        const PLATFORM_WIDTH = 60;
+        const PLATFORM_HEIGHT = 14;
+        const GRAVITY = 0.34;
+        const JUMP_FORCE = -9.2;
+        const GIFT_JUMP_FORCE = -11.6;
+        const MOVE_SPEED = 5.2;
+
+        const TREE_TOP_Y = -2300;
+        const TREE_BASE_Y = 350;
+        const TREE_TOP_X = W / 2;
+        const TREE_BASE_WIDTH = 320;
+        const TREE_TOP_WIDTH = 36;
+
+        const WIND_MIN = -0.24;
+        const WIND_MAX = 0.24;
+
+        // ---------- ПЕРЕМЕННЫЕ ----------
+        let player = {
+            x: W / 2 - PLAYER_WIDTH / 2,
+            y: H - 100,
+            vx: 0,
+            vy: 0,
+            width: PLAYER_WIDTH,
+            height: PLAYER_HEIGHT
+        };
+
+        let platforms = [];
+        let score = 0;
+        let gameOver = false;
+        let gameWin = false;
+        let cameraY = 0;
+
+        const CAMERA_THRESHOLD = H * 0.42;
+
+        let leftPressed = false;
+        let rightPressed = false;
+        let mouseControlActive = false;
+        let mouseX = 0;
+
+        let snowflakes = [];
+        const SNOWFLAKE_COUNT = 70;
+
+        let nextPlatformY = 0;
+        let starPulse = 0;
+
+        let wind = 0;
+        let windTarget = 0;
+        let windTimer = 0;
+
+        let gameStarted = false;
+        let startScreenActive = true;
+
+        // ---------- КОНФЕТТИ ----------
+        let confettiParticles = [];
+        let confettiActive = false;
+        let confettiLaunchTimer = 0;
+        const CONFETTI_COLORS = ['#f7e05e', '#e63946', '#2a9d8f', '#f4a261', '#9b5de5', '#ffffff', '#ffd966', '#c94f4f'];
+        const CONFETTI_LAUNCH_POINTS = [
+            { x: 30, y: H - 30 },
+            { x: W - 30, y: H - 30 }
+        ];
+
+        function initConfetti() {
+            confettiParticles = [];
+            confettiActive = true;
+            confettiLaunchTimer = 0;
+            launchConfettiBurst();
+        }
+
+        function launchConfettiBurst() {
+            for (let lp of CONFETTI_LAUNCH_POINTS) {
+                for (let i = 0; i < 35; i++) {
+                    const baseAngle = (lp.x < W / 2) ? -Math.PI / 3 - Math.random() * Math.PI / 6 : -Math.PI * 2 / 3 + Math.random() * Math.PI / 6;
+                    const speed = 6 + Math.random() * 8;
+                    const vx = Math.cos(baseAngle) * speed;
+                    const vy = Math.sin(baseAngle) * speed;
+                    confettiParticles.push({
+                        x: lp.x, y: lp.y, vx, vy,
+                        size: 4 + Math.random() * 8,
+                        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.3,
+                        life: 1.0,
+                        decay: 0.008 + Math.random() * 0.012,
+                        shape: Math.random() < 0.5 ? 'rect' : 'circle'
+                    });
+                }
+            }
+        }
+
+        function updateConfetti() {
+            if (!confettiActive) return;
+            confettiLaunchTimer++;
+            if (confettiLaunchTimer > 50) {
+                confettiLaunchTimer = 0;
+                launchConfettiBurst();
+            }
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.vy += 0.12;
+                p.vx *= 0.995;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rotation += p.rotSpeed;
+                p.life -= p.decay;
+                if (p.life <= 0 || p.y > H + 50) confettiParticles.splice(i, 1);
+            }
+            if (confettiParticles.length > 500) confettiParticles.splice(0, confettiParticles.length - 500);
+        }
+
+        function drawConfetti() {
+            if (!confettiActive) return;
+            for (let p of confettiParticles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.fillStyle = p.color;
+                if (p.shape === 'rect') {
+                    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // ---------- ВЕТЕР ----------
+        function updateWind(dt) {
+            wind += (windTarget - wind) * 0.02;
+            windTimer -= dt;
+            if (windTimer <= 0) {
+                windTarget = (Math.random() - 0.5) * 2 * WIND_MAX;
+                windTimer = 120 + Math.random() * 180;
+            }
+            if (Math.abs(wind) < 0.05) {
+                windIndicator.textContent = '🌬️';
+            } else if (wind > 0) {
+                windIndicator.textContent = '→';
+            } else {
+                windIndicator.textContent = '←';
+            }
+        }
+
+        function resetGame() {
+            gameOver = false;
+            gameWin = false;
+            score = 0;
+            cameraY = 0;
+            updateScoreDisplay();
+
+            player.x = W / 2 - PLAYER_WIDTH / 2;
+            player.y = H - 100;
+            player.vx = 0;
+            player.vy = 0;
+
+            platforms = [];
+            platforms.push({
+                x: W / 2 - PLATFORM_WIDTH / 2,
+                y: H - 70,
+                width: PLATFORM_WIDTH, height: PLATFORM_HEIGHT,
+                id: Math.random() + Date.now(),
+                type: 'normal', moving: false, moveDir: 0, moveSpeed: 0
+            });
+
+            let lastY = H - 70;
+            for (let i = 0; i < 8; i++) {
+                lastY -= 46 + Math.random() * 24;
+                if (lastY < 50) break;
+                const isMoving = Math.random() < 0.20;
+                platforms.push({
+                    x: Math.random() * (W - PLATFORM_WIDTH),
+                    y: lastY,
+                    width: PLATFORM_WIDTH, height: PLATFORM_HEIGHT,
+                    id: Math.random() + Date.now() + i,
+                    type: Math.random() < 0.15 ? 'gift' : 'normal',
+                    moving: isMoving,
+                    moveDir: isMoving ? (Math.random() < 0.5 ? -1 : 1) : 0,
+                    moveSpeed: isMoving ? 0.3 + Math.random() * 0.6 : 0
+                });
+            }
+
+            platforms.sort((a, b) => a.y - b.y);
+            nextPlatformY = platforms.length ? platforms[0].y : 100;
+
+            leftPressed = false;
+            rightPressed = false;
+            mouseControlActive = false;
+            starPulse = 0;
+
+            wind = 0; windTarget = 0; windTimer = 60;
+            windIndicator.textContent = '🌬️';
+
+            confettiActive = false;
+            confettiParticles = [];
+            confettiLaunchTimer = 0;
+
+            gameStarted = false;
+            startScreenActive = true;
+        }
+
+        function updateScoreDisplay() {
+            scoreSpan.textContent = score;
+        }
+
+        // ---------- ЁЛКА ----------
+        function drawTree() {
+            const topY = TREE_TOP_Y, baseY = TREE_BASE_Y;
+            const topX = TREE_TOP_X, baseWidth = TREE_BASE_WIDTH, topWidth = TREE_TOP_WIDTH;
+
+            const levels = 7;
+            for (let i = 0; i < levels; i++) {
+                const t = i / (levels - 1);
+                const y = topY + (baseY - topY) * t;
+                const width = topWidth + (baseWidth - topWidth) * t;
+                const nextT = Math.min(1, (i + 1) / (levels - 1));
+                const nextY = topY + (baseY - topY) * nextT;
+                const nextWidth = topWidth + (baseWidth - topWidth) * nextT;
+
+                ctx.beginPath();
+                ctx.moveTo(topX - width / 2, y);
+                ctx.lineTo(topX + width / 2, y);
+                ctx.lineTo(topX + nextWidth / 2, nextY);
+                ctx.lineTo(topX - nextWidth / 2, nextY);
+                ctx.closePath();
+
+                const grad = ctx.createLinearGradient(topX - width / 2, y, topX + width / 2, y);
+                const darkness = 0.55 + 0.3 * (1 - t);
+                grad.addColorStop(0, `rgba(22, 80, 42, ${darkness})`);
+                grad.addColorStop(0.5, `rgba(45, 130, 65, ${darkness})`);
+                grad.addColorStop(1, `rgba(22, 80, 42, ${darkness})`);
+
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(40, 100, 45, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            const trunkWidth = 40, trunkHeight = 60;
+            ctx.fillStyle = '#5a3a1e';
+            ctx.fillRect(topX - trunkWidth / 2, baseY - 10, trunkWidth, trunkHeight);
+            ctx.fillStyle = '#7a5a2e';
+            ctx.fillRect(topX - trunkWidth / 2 + 5, baseY - 10, trunkWidth - 10, trunkHeight);
+
+            starPulse += 0.05;
+            const starGlow = 12 + 6 * Math.sin(starPulse);
+            ctx.shadowColor = '#f7e05e';
+            ctx.shadowBlur = starGlow;
+            ctx.fillStyle = '#f7e05e';
+            ctx.beginPath();
+            const starSize = 28;
+            for (let i = 0; i < 5; i++) {
+                const angle = (i * 72 - 90) * Math.PI / 180;
+                const x1 = topX + Math.cos(angle) * starSize;
+                const y1 = topY - 10 + Math.sin(angle) * starSize;
+                if (i === 0) ctx.moveTo(x1, y1); else ctx.lineTo(x1, y1);
+                const angle2 = angle + 36 * Math.PI / 180;
+                const x2 = topX + Math.cos(angle2) * starSize * 0.45;
+                const y2 = topY - 10 + Math.sin(angle2) * starSize * 0.45;
+                ctx.lineTo(x2, y2);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+
+            for (let i = 0; i < 28; i++) {
+                const t = (i % 14) / 14;
+                const y = topY + (baseY - topY) * t + 10;
+                const width = topWidth + (baseWidth - topWidth) * t;
+                const offset = (i < 14) ? -1 : 1;
+                const x = topX + offset * (width / 2 - 15 - (i % 5) * 8);
+                const color = ['#c94f4f', '#d98a4a', '#3a8a7a', '#d4b25e', '#8a5a9e'][i % 5];
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // ---------- ПЛАТФОРМЫ ----------
+        function updatePlatforms() {
+            for (let plat of platforms) {
+                if (plat.moving) {
+                    plat.x += plat.moveSpeed * plat.moveDir;
+                    if (plat.x < 8) { plat.x = 8; plat.moveDir = 1; }
+                    else if (plat.x + plat.width > W - 8) { plat.x = W - 8 - plat.width; plat.moveDir = -1; }
+                }
+            }
+        }
+
+        function generatePlatformsAbove() {
+            while (nextPlatformY > cameraY + 50) {
+                let gap = 44 + Math.random() * 26;
+                if (Math.random() < 0.04) gap += 15;
+                let newY = nextPlatformY - gap;
+                if (newY < TREE_TOP_Y + 30) break;
+
+                const margin = 8;
+                const isMoving = Math.random() < 0.20;
+                platforms.push({
+                    x: margin + Math.random() * (W - PLATFORM_WIDTH - margin * 2),
+                    y: newY,
+                    width: PLATFORM_WIDTH, height: PLATFORM_HEIGHT,
+                    id: Math.random() + Date.now() + Math.random(),
+                    type: Math.random() < 0.15 ? 'gift' : 'normal',
+                    moving: isMoving,
+                    moveDir: isMoving ? (Math.random() < 0.5 ? -1 : 1) : 0,
+                    moveSpeed: isMoving ? 0.3 + Math.random() * 0.7 : 0
+                });
+                nextPlatformY = newY;
+            }
+            platforms = platforms.filter(p => p.y < cameraY + H + 150);
+        }
+
+        // ---------- ОБНОВЛЕНИЕ ----------
+        function update(now) {
+            if (confettiActive) updateConfetti();
+            if (!gameStarted || startScreenActive) return;
+            if (gameOver) return;
+
+            updateWind(1);
+            updatePlatforms();
+
+            if (mouseControlActive && !leftPressed && !rightPressed) {
+                let targetX = mouseX - player.width / 2;
+                let diff = targetX - player.x;
+                if (Math.abs(diff) > 2) {
+                    player.vx = Math.sign(diff) * Math.min(MOVE_SPEED, Math.abs(diff) * 0.2);
+                } else {
+                    player.vx *= 0.8;
+                }
+            } else {
+                player.vx = 0;
+                if (leftPressed) player.vx = -MOVE_SPEED;
+                if (rightPressed) player.vx = MOVE_SPEED;
+            }
+
+            player.vx += wind;
+            player.x += player.vx;
+
+            if (player.x + player.width < 0) player.x = W;
+            else if (player.x > W) player.x = -player.width;
+
+            player.vy += GRAVITY;
+            player.y += player.vy;
+
+            if (player.vy > 0) {
+                for (let plat of platforms) {
+                    if (player.x + player.width > plat.x &&
+                        player.x < plat.x + plat.width &&
+                        player.y + player.height > plat.y &&
+                        player.y + player.height < plat.y + plat.height + 10) {
+
+                        player.y = plat.y - player.height;
+
+                        if (plat.type === 'gift' || plat.type === 'gift_used') {
+                            player.vy = GIFT_JUMP_FORCE;
+                        } else {
+                            player.vy = JUMP_FORCE;
+                        }
+
+                        if (plat.moving) player.x += plat.moveSpeed * plat.moveDir * 2;
+
+                        if (plat.type === 'gift' && !plat.used) {
+                            plat.used = true;
+                            plat.type = 'gift_used';
+                            score += 5;
+                            updateScoreDisplay();
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (player.y > cameraY + H + 50) { gameOver = true; return; }
+
+            let playerScreenY = player.y - cameraY;
+            if (playerScreenY < CAMERA_THRESHOLD) {
+                let delta = CAMERA_THRESHOLD - playerScreenY;
+                const speedFactor = 0.6 + (Math.min(1, Math.abs(cameraY) / 1500) * 0.3);
+                cameraY -= delta * speedFactor;
+            }
+
+            let heightScore = Math.max(0, Math.floor((cameraY * -1 + 100) / 10));
+            if (heightScore > score) { score = heightScore; updateScoreDisplay(); }
+
+            generatePlatformsAbove();
+
+            if (player.y < TREE_TOP_Y + 20) {
+                gameOver = true;
+                gameWin = true;
+                initConfetti();
+            }
+        }
+
+        // ---------- ОТРИСОВКА ----------
+        function draw() {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, '#d4ecff');
+            bgGrad.addColorStop(0.5, '#e8f4ff');
+            bgGrad.addColorStop(1, '#c2e2ff');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            for (let i = 0; i < 6; i++) {
+                const cx = (i * 90 + 40 + wind * 300) % W;
+                const cy = 40 + (i * 50) % 180;
+                const r = 20 + (i % 3) * 10;
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.arc(cx + r * 0.7, cy - r * 0.3, r * 0.8, 0, Math.PI * 2);
+                ctx.arc(cx - r * 0.6, cy + r * 0.2, r * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(W / 2, H - 30, W * 0.8, 60, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(0, -cameraY);
+
+            ctx.globalAlpha = 0.7;
+            drawTree();
+            ctx.globalAlpha = 1.0;
+
+            for (let plat of platforms) {
+                if (plat.y + plat.height < cameraY - 50 || plat.y > cameraY + H + 50) continue;
+
+                if (plat.type === 'gift' || plat.type === 'gift_used') {
+                    ctx.fillStyle = '#c94f4f';
+                    ctx.beginPath();
+                    ctx.roundRect(plat.x, plat.y, plat.width, plat.height, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#e8c15e';
+                    ctx.fillRect(plat.x + plat.width * 0.4, plat.y, plat.width * 0.2, plat.height);
+                } else {
+                    ctx.fillStyle = plat.moving ? '#f5e6c8' : '#ffffff';
+                    ctx.beginPath();
+                    ctx.roundRect(plat.x, plat.y, plat.width, plat.height, 7);
+                    ctx.fill();
+                    ctx.fillStyle = plat.moving ? '#e0c890' : '#e0f0ff';
+                    ctx.beginPath();
+                    ctx.roundRect(plat.x + 4, plat.y + 2, plat.width - 8, 3, 2);
+                    ctx.fill();
+                }
+            }
+
+            drawPlayer();
+            ctx.restore();
+
+            drawSnowflakes();
+
+            if (Math.abs(wind) > 0.08) {
+                ctx.font = '18px "Segoe UI"';
+                ctx.fillStyle = wind > 0 ? 'rgba(42, 122, 176, 0.7)' : 'rgba(176, 50, 50, 0.7)';
+                ctx.textAlign = 'center';
+                const arrowX = wind > 0 ? W - 24 : 24;
+                ctx.fillText(wind > 0 ? '→' : '←', arrowX, 30);
+                ctx.textAlign = 'left';
+            }
+
+            // ---------- СТАРТОВЫЙ ЭКРАН ----------
+            if (startScreenActive) {
+                ctx.fillStyle = 'rgba(10, 25, 18, 0.55)';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.textAlign = 'center';
+                ctx.font = '13px "Segoe UI", Arial';
+                ctx.fillStyle = '#e8a0a0';
+                ctx.fillText('Доберись до вершины', W / 2, 40);
+
+                const btnW = 140, btnH = 40;
+                const btnX = (W - btnW) / 2;
+                const btnY = H / 2 - btnH / 2;
+
+                ctx.fillStyle = '#8f2d2d';
+                ctx.beginPath();
+                ctx.roundRect(btnX, btnY, btnW, btnH, 8);
+                ctx.fill();
+
+                ctx.strokeStyle = '#b04a4a';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(btnX, btnY, btnW, btnH, 8);
+                ctx.stroke();
+
+                ctx.font = '14px "Segoe UI", Arial';
+                ctx.fillStyle = '#f5e0e0';
+                ctx.fillText('▶  Начать', W / 2, btnY + 25);
+                ctx.textAlign = 'left';
+
+                return;
+            }
+
+            drawConfetti();
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 22px "Segoe UI", Arial';
+                ctx.fillStyle = '#8f2d2d';
+                if (gameWin) {
+                    ctx.fillText('Вы на вершине', W / 2, H / 2 - 20);
+                    ctx.font = '15px "Segoe UI"';
+                    ctx.fillStyle = '#a35a5a';
+                    ctx.fillText('С Новым Годом!', W / 2, H / 2 + 12);
+                } else {
+                    ctx.fillText('Игра окончена', W / 2, H / 2 - 20);
+                }
+                ctx.font = '13px "Segoe UI"';
+                ctx.fillStyle = '#a35a5a';
+                ctx.fillText('Нажмите «Заново»', W / 2, H / 2 + 52);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        // ---------- ОТРИСОВКА ИГРОКА ----------
+        function drawPlayer() {
+            // Если картинка ещё не загрузилась — рисуем векторного снеговика как запасной вариант
+            if (!playerImgReady) {
+                drawFallbackSnowman();
+                return;
+            }
+
+            // Сохраняем пропорции исходного изображения, вписывая его в квадрат чуть больше хитбокса
+            const boxSize = Math.max(player.width, player.height) * 1.4;
+            const drawW = boxSize;
+            const drawH = boxSize;
+            const drawX = player.x + player.width / 2 - drawW / 2;
+            const drawY = player.y + player.height / 2 - drawH / 2;
+
+            // Небольшой наклон в сторону движения
+            let tilt = 0;
+            if (player.vx !== 0) {
+                tilt = Math.sign(player.vx) * 0.08;
+            }
+
+            ctx.save();
+            ctx.translate(drawX + drawW / 2, drawY + drawH / 2);
+            ctx.rotate(tilt);
+            ctx.drawImage(playerImg, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.restore();
+        }
+
+        // Запасной векторный снеговик (если pers.png не загрузился)
+        function drawFallbackSnowman() {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(player.x + player.width / 2, player.y + player.height / 2 + 2, player.width / 2, player.height / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e2b1e';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width * 0.35, player.y + player.height * 0.4, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(player.x + player.width * 0.65, player.y + player.height * 0.4, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#1e2b1e';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y + player.height * 0.55, 7, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f39c12';
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width * 0.5, player.y + player.height * 0.45);
+            ctx.lineTo(player.x + player.width * 0.7, player.y + player.height * 0.5);
+            ctx.lineTo(player.x + player.width * 0.5, player.y + player.height * 0.55);
+            ctx.fill();
+
+            ctx.fillStyle = '#c94f4f';
+            ctx.beginPath();
+            ctx.ellipse(player.x + player.width / 2, player.y + 4, 16, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y - 4, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y + player.height * 0.7, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y + player.height * 0.85, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // ---------- СНЕЖИНКИ ----------
+        function initSnowflakes() {
+            for (let i = 0; i < SNOWFLAKE_COUNT; i++) {
+                snowflakes.push({
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+                    r: Math.random() * 2.5 + 1.2,
+                    speed: Math.random() * 1.5 + 0.7,
+                    wind: Math.random() * 0.6 - 0.3
+                });
+            }
+        }
+
+        function drawSnowflakes() {
+            for (let flake of snowflakes) {
+                ctx.beginPath();
+                ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.fill();
+                flake.y += flake.speed;
+                flake.x += flake.wind + wind * 3;
+                if (flake.y > H) { flake.y = -5; flake.x = Math.random() * W; }
+                if (flake.x > W) flake.x = 0;
+                if (flake.x < 0) flake.x = W;
+            }
+        }
+
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            this.moveTo(x + r, y);
+            this.lineTo(x + w - r, y);
+            this.quadraticCurveTo(x + w, y, x + w, y + r);
+            this.lineTo(x + w, y + h - r);
+            this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            this.lineTo(x + r, y + h);
+            this.quadraticCurveTo(x, y + h, x, y + h - r);
+            this.lineTo(x, y + r);
+            this.quadraticCurveTo(x, y, x + r, y);
+            return this;
+        };
+
+        // ---------- ЦИКЛ ----------
+        let frameCount = 0;
+        function gameLoop() {
+            frameCount++;
+            update(frameCount);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ---------- ВВОД ----------
+        function handleKeyDown(e) {
+            const key = e.key;
+            if (key === 'ArrowLeft' || key === 'a' || key === 'A' || key === 'ф' || key === 'Ф') {
+                leftPressed = true; mouseControlActive = false; e.preventDefault();
+            } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || key === 'в' || key === 'В') {
+                rightPressed = true; mouseControlActive = false; e.preventDefault();
+            }
+            if (key === 'r' || key === 'R' || key === 'к' || key === 'К') resetGame();
+            if ((key === ' ' || key === 'Enter') && startScreenActive) { startGame(); e.preventDefault(); }
+        }
+
+        function handleKeyUp(e) {
+            const key = e.key;
+            if (key === 'ArrowLeft' || key === 'a' || key === 'A' || key === 'ф' || key === 'Ф') {
+                leftPressed = false; e.preventDefault();
+            } else if (key === 'ArrowRight' || key === 'd' || key === 'D' || key === 'в' || key === 'В') {
+                rightPressed = false; e.preventDefault();
+            }
+        }
+
+        function handleMouseMove(e) {
+            if (startScreenActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const canvasMouseX = (e.clientX - rect.left) * scaleX;
+            mouseX = Math.min(W, Math.max(0, canvasMouseX));
+            mouseControlActive = true;
+            leftPressed = false; rightPressed = false;
+        }
+
+        function handleTouchMove(e) {
+            if (startScreenActive) { e.preventDefault(); return; }
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            if (!touch) return;
+            const scaleX = canvas.width / rect.width;
+            const canvasMouseX = (touch.clientX - rect.left) * scaleX;
+            mouseX = Math.min(W, Math.max(0, canvasMouseX));
+            mouseControlActive = true;
+            leftPressed = false; rightPressed = false;
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            if (startScreenActive) { startGame(); return; }
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            if (!touch) return;
+            const scaleX = canvas.width / rect.width;
+            const canvasMouseX = (touch.clientX - rect.left) * scaleX;
+            mouseX = Math.min(W, Math.max(0, canvasMouseX));
+            mouseControlActive = true;
+            leftPressed = false; rightPressed = false;
+        }
+
+        function handleCanvasClick() {
+            if (startScreenActive) startGame();
+        }
+
+        function startGame() {
+            if (!startScreenActive) return;
+            startScreenActive = false;
+            gameStarted = true;
+        }
+
+        window.addEventListener('load', () => {
+            resetGame();
+            initSnowflakes();
+
+            window.addEventListener('keydown', handleKeyDown);
+            window.addEventListener('keyup', handleKeyUp);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('click', handleCanvasClick);
+
+            document.getElementById('restartButton').addEventListener('click', () => resetGame());
+
+            gameLoop();
+        });
+
+        window.addEventListener('contextmenu', (e) => e.preventDefault());
+    })();
+</script>
+</body>
+</html>

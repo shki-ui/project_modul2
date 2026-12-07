@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>❄️ Новогодние пазлы 20 пар ❄️</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: 'Segoe UI', 'Arial', sans-serif;
+        background: linear-gradient(145deg, #1e4b66 0%, #2e7ea8 50%, #4aa3c7 100%);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        position: relative;
+        overflow-x: hidden;
+    }
+
+    .snowflake {
+        position: fixed;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 2rem;
+        user-select: none;
+        pointer-events: none;
+        animation: fall linear infinite;
+        z-index: 0;
+        top: -10%;
+        text-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    }
+
+    @keyframes fall {
+        0% { transform: translateY(0) rotate(0deg); opacity: 0.9; }
+        100% { transform: translateY(100vh) rotate(360deg); opacity: 0.2; }
+    }
+
+    .app-container {
+        position: relative;
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(10px);
+        border-radius: 60px 60px 40px 40px;
+        padding: 30px 30px 40px;
+        box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25), inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+        max-width: 1100px;
+        width: 100%;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 3rem;
+        font-weight: 800;
+        color: #b3122b;
+        text-shadow: 0 2px 0 #fff, 0 0 12px rgba(255, 200, 100, 0.8);
+        letter-spacing: 3px;
+        margin-top: -10px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    h1 span { font-size: 2.8rem; filter: drop-shadow(0 0 6px rgba(255, 215, 0, 0.9)); }
+
+    .puzzle-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #fdf6ec;
+        padding: 12px 25px;
+        border-radius: 50px;
+        margin-bottom: 25px;
+        color: #1e4b66;
+        border: 2px solid #f0c987;
+        box-shadow: 0 5px 0 #d9a85a, 0 8px 15px rgba(0, 0, 0, 0.1);
+        font-weight: bold;
+        font-size: 1.3rem;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .counter { background: #e63946; padding: 5px 18px; border-radius: 40px; color: white; text-shadow: 1px 1px 0 #5f0f1a; box-shadow: inset 0 -3px 0 #a41623; }
+    .moves-counter { background: #ffb703; padding: 5px 18px; border-radius: 40px; color: #1e4b66; box-shadow: inset 0 -3px 0 #b17400; font-weight: 800; }
+    .moves-counter.low { background: #e63946; color: white; animation: blink 0.8s infinite alternate; }
+    .timer-counter { background: #2a9d8f; padding: 5px 18px; border-radius: 40px; color: white; box-shadow: inset 0 -3px 0 #1e6b61; font-weight: 800; }
+    .timer-counter.low { background: #e63946; animation: blink 0.6s infinite alternate; }
+
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
+
+    /* Сетка 8 строк × 5 столбцов */
+    .puzzle-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+        gap: 6px;
+        justify-content: center;
+        margin: 0 auto 25px;
+        max-width: 520px;
+        width: 100%;
+    }
+
+    .puzzle-piece {
+        aspect-ratio: 1 / 1;
+        background: linear-gradient(145deg, #e8f4fa, #cfe8f5);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        font-weight: bold;
+        color: #1e3b4b;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        border: 2px solid #6ab0d6;
+        box-shadow: 0 4px 0 #4a8bb0, 0 0 8px rgba(255, 255, 255, 0.6);
+        background-size: cover;
+        background-position: center;
+        text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+        user-select: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .puzzle-piece::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.6), transparent 70%);
+        pointer-events: none;
+    }
+
+    .puzzle-piece:hover:not(.matched):not(.locked) {
+        transform: scale(1.07);
+        background: linear-gradient(145deg, #f4fbff, #d9eefb);
+        border-color: #ffb703;
+        box-shadow: 0 6px 0 #c99400, 0 0 18px rgba(255, 183, 3, 0.9);
+        z-index: 5;
+    }
+
+    .puzzle-piece.matched {
+        background: linear-gradient(145deg, #b8f0cf, #8ee0b0);
+        border-color: #2a9d8f;
+        color: #145c4c;
+        cursor: default;
+        box-shadow: 0 4px 0 #1e6b61, inset 0 0 15px rgba(255, 255, 255, 0.8);
+        transform: scale(0.98);
+        filter: brightness(1.05);
+        pointer-events: none;
+        border-style: dashed;
+    }
+
+    .puzzle-piece.matched::after {
+        content: '❄️';
+        position: absolute;
+        font-size: 2rem;
+        opacity: 0.65;
+        text-shadow: 0 0 10px white;
+    }
+
+    .puzzle-piece:active:not(.matched):not(.locked) {
+        transform: scale(0.95);
+        box-shadow: 0 2px 0 #4a8bb0;
+    }
+
+    .puzzle-piece.locked { pointer-events: none; opacity: 0.7; }
+
+    .controls {
+        display: flex;
+        justify-content: center;
+        gap: 25px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+
+    button {
+        background: #e63946;
+        border: none;
+        padding: 15px 40px;
+        border-radius: 60px;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #fff5e0;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        cursor: pointer;
+        box-shadow: 0 8px 0 #8b1e2b, 0 10px 20px rgba(0, 0, 0, 0.25);
+        transition: all 0.08s linear;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 2px solid #ffb3b3;
+        text-shadow: 1px 1px 0 #4a0f15;
+    }
+
+    button:active { transform: translateY(6px); box-shadow: 0 2px 0 #8b1e2b, 0 5px 12px rgba(0, 0, 0, 0.25); }
+    button:disabled { opacity: 0.4; transform: translateY(4px); box-shadow: 0 4px 0 #8b1e2b; pointer-events: none; filter: grayscale(0.6); }
+
+    .new-game-btn { background: #2a9d8f; box-shadow: 0 8px 0 #1e6b61, 0 10px 20px rgba(0, 0, 0, 0.25); border-color: #a7e0d6; }
+
+    .win-message, .lose-message {
+        text-align: center;
+        font-size: 2rem;
+        font-weight: bold;
+        color: #b3122b;
+        text-shadow: 0 0 10px rgba(255, 215, 0, 0.9);
+        margin-top: 20px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 50px;
+        border: 2px solid #ffb703;
+        box-shadow: 0 6px 0 #d9a85a, 0 10px 25px rgba(0, 0, 0, 0.15);
+        animation: pulse 1.5s infinite alternate;
+    }
+
+    .lose-message { color: #b3122b; border-color: #ff4444; box-shadow: 0 6px 0 #b32d2d, 0 10px 25px rgba(0, 0, 0, 0.15); animation: pulseLose 1s infinite alternate; }
+
+    @keyframes pulse { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.02); opacity: 1; } }
+    @keyframes pulseLose { from { transform: scale(1); opacity: 0.95; } to { transform: scale(1.03); opacity: 1; } }
+
+    .hidden { display: none !important; }
+
+    .intro-overlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(10, 30, 45, 0.7);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 20px;
+    }
+
+    .intro-card {
+        background: linear-gradient(160deg, #fffaf0, #fdf6ec);
+        border-radius: 40px;
+        padding: 40px 35px;
+        max-width: 600px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4), inset 0 0 0 3px rgba(255, 255, 255, 0.9);
+        border: 3px solid #ffb703;
+        position: relative;
+    }
+
+    .intro-card h2 { font-size: 2rem; color: #b3122b; margin-bottom: 20px; text-shadow: 0 2px 0 #fff; letter-spacing: 1px; }
+    .intro-card p { font-size: 1.3rem; line-height: 1.6; color: #1e4b66; margin-bottom: 30px; font-weight: 600; }
+    .intro-card p .highlight { color: #e63946; font-weight: 800; }
+    .intro-card p .highlight-green { color: #2a9d8f; font-weight: 800; }
+
+    .start-btn {
+        background: #e63946; border: none; padding: 18px 60px; border-radius: 60px;
+        font-size: 1.5rem; font-weight: 800; color: #fff5e0; text-transform: uppercase;
+        letter-spacing: 2px; cursor: pointer; box-shadow: 0 8px 0 #8b1e2b, 0 10px 25px rgba(0, 0, 0, 0.3);
+        transition: all 0.08s linear; border: 2px solid #ffb3b3; text-shadow: 1px 1px 0 #4a0f15;
+        display: inline-flex; align-items: center; gap: 12px;
+    }
+    .start-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #8b1e2b, 0 5px 12px rgba(0, 0, 0, 0.3); }
+
+    .intro-emoji { font-size: 3rem; margin-bottom: 10px; display: block; }
+
+    @media (max-width: 850px) {
+        .puzzle-grid { gap: 5px; max-width: 480px; }
+        .puzzle-piece { font-size: 1.8rem; }
+        .puzzle-piece.matched::after { font-size: 1.6rem; }
+        h1 { font-size: 2rem; }
+        .puzzle-stats { font-size: 1rem; }
+        button { padding: 12px 25px; font-size: 1.1rem; }
+        .intro-card { padding: 30px 20px; }
+        .intro-card h2 { font-size: 1.6rem; }
+        .intro-card p { font-size: 1.1rem; }
+    }
+
+    @media (max-width: 600px) {
+        .puzzle-grid { gap: 3px; max-width: 100%; }
+        .puzzle-piece { font-size: 1.4rem; border-radius: 5px; }
+        .puzzle-piece.matched::after { font-size: 1.2rem; }
+        .app-container { padding: 15px; }
+        h1 { font-size: 1.6rem; }
+        h1 span { font-size: 1.8rem; }
+        .intro-card h2 { font-size: 1.3rem; }
+        .intro-card p { font-size: 1rem; }
+        .start-btn { padding: 14px 40px; font-size: 1.2rem; }
+    }
+</style>
+</head>
+<body>
+<div id="snow-container"></div>
+
+<div id="intro-overlay" class="intro-overlay">
+    <div class="intro-card">
+        <span class="intro-emoji">🎄❄️🎅</span>
+        <h2>Вы в игре «Новогодние пазлы»!</h2>
+        <p>
+            Найдите все <span class="highlight">20 пар</span> картинок.
+            Найденные пары <span class="highlight-green">замораживаются</span>,
+            а остальные каждые <span class="highlight">5 секунд</span> меняются местами!
+            <br><br>
+            У вас <span class="highlight">40 секунд</span> и можно ошибиться
+            <span class="highlight-green">5 раз</span>. Удачи! 🍀
+        </p>
+        <button id="start-btn" class="start-btn">🎮 Начать игру</button>
+    </div>
+</div>
+
+<div class="app-container">
+    <h1><span>🎄</span> Новогодние пазлы <span>🎅</span></h1>
+    <div class="puzzle-stats">
+        <div>🧩 Найдено: <span class="counter" id="pairs-found">0</span> / 20</div>
+        <div>🎯 Ходы: <span class="moves-counter" id="moves-left">5</span></div>
+        <div>⏱️ Время: <span class="timer-counter" id="timer-left">40</span> сек</div>
+    </div>
+
+    <div class="puzzle-grid" id="puzzle-grid"></div>
+
+    <div class="controls">
+        <button id="reset-btn" class="new-game-btn">🔄 Новая игра</button>
+    </div>
+
+    <div id="win-message" class="win-message hidden">🎉 УРА! ВСЕ 20 ПАР СОБРАНЫ! 🎉<br>❄️ С Новым Годом! ❄️</div>
+    <div id="lose-message" class="lose-message hidden">💥 ИГРА ОКОНЧЕНА! 💥<br>Попробуйте ещё раз! 🎄</div>
+</div>
+
+<script>
+(function() {
+    const ALL_ICONS = [
+        '🎄', '🎅', '🤶', '⛄', '🦌', '🎁', '🔔', '🕯️', '🧦', '🧤',
+        '❄️', '☃️', '🛷', '🍪', '🥛', '🎉', '🌟', '✨', '🕊️', '🎀',
+        '🍬', '🍭', '🍫', '🧸', '🎈'
+    ];
+
+    const TOTAL_PAIRS = 20;            // 20 пар = 40 картинок
+    const MAX_MOVES = 5;
+    const TIME_LIMIT = 40;             // 40 секунд
+    const SHUFFLE_INTERVAL = 5000;     // перемешивание ненайденных раз в 5 сек
+
+    let deck = [];                     // 40 картинок (20 пар)
+    let matchedIndices = new Set();    // индексы найденных карточек
+    let selectedIndices = [];
+    let lockBoard = false;
+    let movesLeft = MAX_MOVES;
+    let timeLeft = TIME_LIMIT;
+    let gameFinished = false;
+    let timerInterval = null;
+    let shuffleInterval = null;
+
+    const grid = document.getElementById('puzzle-grid');
+    const pairsFoundSpan = document.getElementById('pairs-found');
+    const movesLeftSpan = document.getElementById('moves-left');
+    const timerLeftSpan = document.getElementById('timer-left');
+    const resetBtn = document.getElementById('reset-btn');
+    const winMessageDiv = document.getElementById('win-message');
+    const loseMessageDiv = document.getElementById('lose-message');
+    const introOverlay = document.getElementById('intro-overlay');
+    const startBtn = document.getElementById('start-btn');
+
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function createDeck() {
+        const icons = ALL_ICONS.slice(0, TOTAL_PAIRS);
+        const d = [...icons, ...icons];
+        return shuffleArray(d);
+    }
+
+    function stopTimer() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+    function stopShuffle() {
+        if (shuffleInterval) { clearInterval(shuffleInterval); shuffleInterval = null; }
+    }
+
+    function startTimer() {
+        stopTimer();
+        timeLeft = TIME_LIMIT;
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            if (gameFinished) { stopTimer(); return; }
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) { stopTimer(); endGameLose('time'); }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        timerLeftSpan.textContent = timeLeft;
+        if (timeLeft <= 10) timerLeftSpan.classList.add('low');
+        else timerLeftSpan.classList.remove('low');
+    }
+
+    function initGame() {
+        stopTimer();
+        stopShuffle();
+        deck = createDeck();
+        matchedIndices.clear();
+        selectedIndices = [];
+        lockBoard = false;
+        movesLeft = MAX_MOVES;
+        timeLeft = TIME_LIMIT;
+        gameFinished = false;
+
+        updateStats();
+        renderGrid();
+
+        winMessageDiv.classList.add('hidden');
+        loseMessageDiv.classList.add('hidden');
+
+        startTimer();
+        // Перемешиваем ненайденные карточки каждые 5 секунд
+        shuffleInterval = setInterval(shuffleUnmatched, SHUFFLE_INTERVAL);
+    }
+
+    function updateStats() {
+        pairsFoundSpan.textContent = matchedIndices.size / 2;
+        movesLeftSpan.textContent = movesLeft;
+        updateTimerDisplay();
+        if (movesLeft <= 2) movesLeftSpan.classList.add('low');
+        else movesLeftSpan.classList.remove('low');
+    }
+
+    function renderGrid() {
+        grid.innerHTML = '';
+        deck.forEach((icon, index) => {
+            const piece = document.createElement('div');
+            piece.className = 'puzzle-piece';
+            piece.dataset.index = index;
+            piece.textContent = icon;
+
+            if (matchedIndices.has(index)) {
+                piece.classList.add('matched');
+            } else if (lockBoard) {
+                piece.classList.add('locked');
+            }
+
+            piece.addEventListener('click', onPieceClick);
+            grid.appendChild(piece);
+        });
+    }
+
+    // Перемешивание ТОЛЬКО ненайденных карточек между собой
+    function shuffleUnmatched() {
+        if (gameFinished || lockBoard || selectedIndices.length > 0) return;
+        const freeIndices = [];
+        deck.forEach((icon, i) => {
+            if (!matchedIndices.has(i)) freeIndices.push(i);
+        });
+        if (freeIndices.length < 2) return;
+        const values = freeIndices.map(i => deck[i]);
+        shuffleArray(values);
+        freeIndices.forEach((idx, k) => { deck[idx] = values[k]; });
+        renderGrid();
+    }
+
+    function onPieceClick(e) {
+        if (lockBoard || gameFinished) return;
+        const piece = e.currentTarget;
+        const index = Number(piece.dataset.index);
+
+        if (matchedIndices.has(index)) return;
+        if (selectedIndices.includes(index)) return;
+        if (selectedIndices.length >= 2) return;
+
+        piece.style.borderColor = '#ffb703';
+        piece.style.boxShadow = '0 0 0 3px #ffb703, 0 6px 0 #c99400, 0 0 20px rgba(255, 183, 3, 0.9)';
+        piece.style.transform = 'scale(1.04)';
+
+        selectedIndices.push(index);
+        if (selectedIndices.length === 2) checkMatch();
+    }
+
+    function checkMatch() {
+        const [idx1, idx2] = selectedIndices;
+        const icon1 = deck[idx1];
+        const icon2 = deck[idx2];
+        lockBoard = true;
+        renderGrid();
+
+        if (icon1 === icon2) {
+            setTimeout(() => {
+                matchedIndices.add(idx1);
+                matchedIndices.add(idx2);
+                selectedIndices = [];
+                lockBoard = false;
+                renderGrid();
+                updateStats();
+                checkGameEnd();
+            }, 300);
+        } else {
+            movesLeft--;
+            updateStats();
+            setTimeout(() => {
+                selectedIndices = [];
+                lockBoard = false;
+                renderGrid();
+                checkGameEnd();
+            }, 600);
+        }
+    }
+
+    function endGameLose(reason) {
+        if (gameFinished) return;
+        gameFinished = true;
+        stopTimer();
+        stopShuffle();
+        loseMessageDiv.classList.remove('hidden');
+        winMessageDiv.classList.add('hidden');
+        if (reason === 'time') {
+            loseMessageDiv.innerHTML = '⏰ ВРЕМЯ ВЫШЛО! ⏰<br>Попробуйте ещё раз! 🎄';
+        } else {
+            loseMessageDiv.innerHTML = '💥 ХОДЫ ЗАКОНЧИЛИСЬ! 💥<br>Попробуйте ещё раз! 🎄';
+        }
+        document.querySelectorAll('.puzzle-piece:not(.matched)').forEach(p => {
+            p.style.pointerEvents = 'none';
+            p.style.opacity = '0.6';
+        });
+    }
+
+    function checkGameEnd() {
+        if (matchedIndices.size / 2 === TOTAL_PAIRS) {
+            gameFinished = true;
+            stopTimer();
+            stopShuffle();
+            winMessageDiv.classList.remove('hidden');
+            loseMessageDiv.classList.add('hidden');
+            renderGrid();
+        } else if (movesLeft <= 0) {
+            endGameLose('moves');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        startBtn.addEventListener('click', () => {
+            introOverlay.remove();
+            initGame();
+        });
+
+        resetBtn.addEventListener('click', initGame);
+
+        const snowContainer = document.getElementById('snow-container');
+        for (let i = 0; i < 40; i++) {
+            const snow = document.createElement('div');
+            snow.className = 'snowflake';
+            snow.textContent = ['❄️', '❅', '❆', '✻', '✼', '❉'][Math.floor(Math.random() * 6)];
+            snow.style.left = Math.random() * 100 + '%';
+            snow.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            snow.style.animationDelay = Math.random() * 10 + 's';
+            snow.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            snow.style.opacity = Math.random() * 0.5 + 0.3;
+            snowContainer.appendChild(snow);
+        }
+    });
+})();
+</script>
+</body>
+</html>

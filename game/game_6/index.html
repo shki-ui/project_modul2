@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0a1f1a">
+    <title>🎄 Что? Где? Под ёлкой? — 15 вопросов, 30 секунд на каждый</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overscroll-behavior: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #0a1f1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            position: relative;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
+        }
+
+        #landscapeCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 2;
+            max-width: 800px;
+            width: 100%;
+            background: rgba(10, 30, 26, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 60px 60px 40px 40px;
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.6), 0 0 0 2px #c9a24b, 0 0 0 6px #1a3a2e;
+            padding: 24px 24px 32px;
+            transition: all 0.2s;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2b1e0e;
+            padding: 14px 26px;
+            border-radius: 100px;
+            margin-bottom: 20px;
+            box-shadow: inset 0 -4px 0 #0f0a05, 0 8px 0 #0b0703;
+            border: 2px solid #e4b95b;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #17100a;
+            padding: 6px 20px;
+            border-radius: 50px;
+            border: 2px solid #b8862c;
+            box-shadow: inset 0 0 8px #000000;
+        }
+
+        .timer-icon {
+            font-size: 26px;
+            filter: drop-shadow(0 0 6px #ffd966);
+        }
+
+        .timer-value {
+            font-size: 34px;
+            font-weight: 800;
+            color: #fdeacb;
+            text-shadow: 0 0 12px #f5b642, 0 0 20px #c27e1a;
+            letter-spacing: 2px;
+            font-variant-numeric: tabular-nums;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .timer-value.danger {
+            color: #ff8a8a;
+            text-shadow: 0 0 14px #ff3b3b, 0 0 24px #b31b1b;
+            animation: pulse 0.6s infinite alternate;
+        }
+
+        .timer-value.paused {
+            color: #aac6ff;
+            text-shadow: 0 0 12px #5a8dff, 0 0 22px #2a5fd9;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        .score-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1d2e1b;
+            padding: 6px 22px;
+            border-radius: 50px;
+            border: 2px solid #84a86b;
+            color: #f0ffe0;
+            font-weight: 700;
+            font-size: 24px;
+            text-shadow: 0 2px 4px black;
+        }
+
+        .score-box span {
+            font-size: 30px;
+            color: #feda7a;
+        }
+
+        .progress-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1d2230;
+            padding: 6px 20px;
+            border-radius: 50px;
+            border: 2px solid #6a7c9b;
+            color: #e0eaff;
+            font-weight: 700;
+            font-size: 20px;
+            text-shadow: 0 2px 4px black;
+        }
+
+        .progress-box span {
+            color: #aac6ff;
+        }
+
+        .progress-bar-wrap {
+            height: 10px;
+            background: #0d1712;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 22px;
+            border: 2px solid #2b3a2e;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #84d67d, #f5d34b, #f0a13b);
+            border-radius: 20px;
+            transition: width 0.4s ease;
+        }
+
+        .question-area {
+            background: #fcf8ed;
+            border-radius: 48px;
+            padding: 24px 22px;
+            margin-bottom: 24px;
+            box-shadow: inset 0 -10px 0 #d9c8a6, 0 12px 0 #1e3d2b;
+            border: 3px solid #e9dac0;
+            position: relative;
+        }
+
+        .question-level {
+            position: absolute;
+            top: -14px;
+            left: 28px;
+            background: #dbb42c;
+            color: #1c2e15;
+            font-weight: 800;
+            font-size: 14px;
+            padding: 4px 18px;
+            border-radius: 30px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 3px 0 #7e621d;
+            border: 2px solid #fff3c9;
+        }
+
+        .question-text {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1e3d2b;
+            text-align: center;
+            line-height: 1.4;
+            word-break: break-word;
+            margin-top: 8px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: #ffffff;
+            border: none;
+            border-radius: 60px;
+            padding: 18px 8px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #1f3a2b;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #b3a68b, 0 12px 20px rgba(0, 0, 0, 0.3);
+            transition: all 0.08s ease;
+            text-align: center;
+            line-height: 1.3;
+            word-break: break-word;
+            border: 3px solid #e7d9b8;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 76px;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 0 #b3a68b, 0 16px 24px rgba(0, 0, 0, 0.4);
+            background: #fffef7;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #b3a68b, 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .option-btn.correct {
+            background: #b1e6b0;
+            box-shadow: 0 0 0 4px #2f7d32, 0 8px 0 #1b4b1e;
+            transform: translateY(2px);
+            border-color: #fff3b0;
+            color: #0a2b0a;
+        }
+
+        .option-btn.wrong {
+            background: #f4acac;
+            box-shadow: 0 0 0 4px #a52a2a, 0 8px 0 #5e1a1a;
+            transform: translateY(2px);
+            border-color: #ffc1c1;
+            color: #3d0000;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.85;
+            filter: saturate(0.7);
+        }
+
+        .fact-area {
+            background: #eaf3ff;
+            border-radius: 30px;
+            padding: 16px 22px;
+            margin-bottom: 20px;
+            border: 3px solid #aac6ff;
+            box-shadow: 0 6px 0 #6f8fc7, inset 0 0 12px #dfeaff;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            animation: factFadeIn 0.4s ease;
+        }
+
+        .fact-icon {
+            font-size: 32px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+        }
+
+        .fact-content {
+            flex: 1;
+        }
+
+        .fact-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #3a5a9a;
+            margin-bottom: 4px;
+        }
+
+        .fact-text {
+            font-size: 17px;
+            font-weight: 600;
+            color: #1e3d6b;
+            line-height: 1.45;
+        }
+
+        @keyframes factFadeIn {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .next-btn {
+            background: #5a8dff;
+            border: none;
+            border-radius: 60px;
+            padding: 16px 30px;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #2e5599, 0 8px 20px rgba(0,0,0,0.4);
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            border: 2px solid #bcd4ff;
+            text-shadow: 0 1px 2px #1a3a80;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .next-btn:hover {
+            background: #6f9dff;
+            transform: scale(1.01);
+        }
+
+        .next-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #2e5599, 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .restart-btn {
+            background: #dbb42c;
+            border: none;
+            border-radius: 60px;
+            padding: 16px 30px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #1c2e15;
+            width: 100%;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #7e621d, 0 8px 20px black;
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 2px solid #fff3c9;
+            text-shadow: 0 1px 2px #fff3b0;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .restart-btn:hover {
+            background: #f5cc3b;
+            transform: scale(1.01);
+        }
+
+        .restart-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 #7e621d, 0 8px 20px black;
+        }
+
+        .result-screen {
+            text-align: center;
+            background: #fcf8ed;
+            border-radius: 48px;
+            padding: 30px 22px;
+            box-shadow: inset 0 -10px 0 #d9c8a6, 0 12px 0 #1e3d2b;
+            border: 3px solid #e9dac0;
+            color: #1e3d2b;
+        }
+
+        .result-screen h2 {
+            font-size: 38px;
+            margin-bottom: 14px;
+            color: #2b5e2b;
+            text-shadow: 0 2px 0 #c7b27a;
+        }
+
+        /* ★ Иконка финала ★ */
+        .result-icon {
+            font-size: 72px;
+            margin-bottom: 10px;
+            line-height: 1;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+            animation: iconPop 0.5s ease;
+        }
+
+        @keyframes iconPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .result-stats {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .result-stat {
+            background: #ffffffb0;
+            padding: 10px 24px;
+            border-radius: 50px;
+            border: 2px dashed #2e5e2e;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .result-stat.goal {
+            border-color: #2f7d32;
+            background: #e7f7e7b0;
+        }
+
+        .result-message {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            padding: 14px 22px;
+            background: #fff9e6;
+            border-radius: 30px;
+            display: inline-block;
+            border: 3px solid #dbb42c;
+            color: #5e3a00;
+            box-shadow: 0 4px 0 #b89128;
+            line-height: 1.4;
+        }
+
+        .result-message.lose {
+            background: #ffe0e0;
+            border-color: #ff8a8a;
+            color: #8f1f1f;
+            box-shadow: 0 4px 0 #b14444;
+        }
+
+        .menu-screen {
+            text-align: center;
+            padding: 30px 22px 20px;
+        }
+
+        .menu-title {
+            font-size: 46px;
+            font-weight: 900;
+            color: #fdeacb;
+            text-shadow: 0 4px 0 #7e4a0f, 0 8px 20px black;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            line-height: 1.1;
+        }
+
+        .menu-subtitle {
+            font-size: 18px;
+            color: #cde6d3;
+            margin-bottom: 28px;
+            font-weight: 600;
+        }
+
+        .menu-info {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 2px solid #c9a24b;
+            border-radius: 30px;
+            padding: 18px 28px;
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .menu-info-item {
+            color: #f0ffe0;
+            font-size: 17px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .menu-info-item span.emoji {
+            font-size: 22px;
+        }
+
+        .start-btn {
+            background: #e04b4b;
+            border: none;
+            border-radius: 60px;
+            padding: 22px 30px;
+            font-size: 28px;
+            font-weight: 900;
+            color: #fffbe6;
+            width: 100%;
+            max-width: 400px;
+            cursor: pointer;
+            box-shadow: 0 12px 0 #8f1f1f, 0 14px 24px black;
+            transition: all 0.1s;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            border: 3px solid #ffd9d9;
+            text-shadow: 0 2px 4px #5e0a0a;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .start-btn:hover {
+            background: #f06060;
+            transform: scale(1.02);
+        }
+
+        .start-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 4px 0 #8f1f1f, 0 10px 20px black;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .timeout-notice {
+            background: #ffe0e0;
+            border-radius: 30px;
+            padding: 14px 22px;
+            margin-bottom: 20px;
+            border: 3px solid #ff8a8a;
+            box-shadow: 0 6px 0 #b14444, inset 0 0 12px #ffeaea;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            animation: noticeFadeIn 0.4s ease;
+        }
+
+        .timeout-icon {
+            font-size: 32px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+        }
+
+        .timeout-text {
+            font-size: 20px;
+            font-weight: 800;
+            color: #8f1f1f;
+            line-height: 1.4;
+        }
+
+        @keyframes noticeFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (max-width: 620px) {
+            body {
+                padding: 8px;
+                padding-top: max(8px, env(safe-area-inset-top));
+                padding-bottom: max(8px, env(safe-area-inset-bottom));
+            }
+
+            .game-container {
+                padding: 14px;
+                border-radius: 30px;
+            }
+
+            .header {
+                padding: 8px 10px;
+                justify-content: center;
+                gap: 6px;
+                margin-bottom: 14px;
+                border-radius: 60px;
+            }
+
+            .timer-box, .score-box, .progress-box {
+                padding: 4px 12px;
+                font-size: 14px;
+                gap: 4px;
+            }
+
+            .timer-icon { font-size: 18px; }
+            .timer-value { font-size: 22px; min-width: 48px; letter-spacing: 1px; }
+            .score-box span { font-size: 20px; }
+            .progress-box { font-size: 14px; }
+
+            .progress-bar-wrap { margin-bottom: 14px; }
+
+            .question-area {
+                padding: 20px 16px;
+                border-radius: 32px;
+                margin-bottom: 18px;
+            }
+
+            .question-level {
+                font-size: 11px;
+                padding: 3px 14px;
+                left: 18px;
+            }
+
+            .question-text { font-size: 18px; }
+
+            .options-grid { grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+
+            .option-btn {
+                padding: 14px 8px;
+                font-size: 16px;
+                min-height: 60px;
+                border-radius: 40px;
+                box-shadow: 0 6px 0 #b3a68b, 0 8px 14px rgba(0,0,0,0.3);
+            }
+
+            .option-btn:active:not(:disabled) {
+                transform: translateY(4px);
+                box-shadow: 0 2px 0 #b3a68b, 0 6px 10px rgba(0,0,0,0.3);
+            }
+
+            .fact-area { padding: 12px 14px; border-radius: 22px; gap: 10px; }
+            .fact-icon { font-size: 26px; }
+            .fact-title { font-size: 11px; }
+            .fact-text { font-size: 14px; line-height: 1.4; }
+
+            .next-btn { font-size: 16px; padding: 14px 20px; }
+
+            .restart-btn { font-size: 18px; padding: 14px 20px; }
+
+            .result-screen { padding: 24px 16px; border-radius: 32px; }
+            .result-screen h2 { font-size: 26px; }
+            .result-icon { font-size: 56px; }
+            .result-stat { font-size: 16px; padding: 8px 16px; }
+            .result-message { font-size: 17px; padding: 12px 16px; }
+
+            .menu-screen { padding: 24px 14px 16px; }
+            .menu-title { font-size: 28px; letter-spacing: 1px; }
+            .menu-subtitle { font-size: 14px; margin-bottom: 20px; }
+            .menu-info { padding: 14px 20px; margin-bottom: 24px; }
+            .menu-info-item { font-size: 13px; }
+            .menu-info-item span.emoji { font-size: 18px; }
+
+            .start-btn { font-size: 22px; padding: 18px 20px; letter-spacing: 2px; }
+
+            .timeout-notice { padding: 10px 14px; border-radius: 22px; gap: 10px; }
+            .timeout-icon { font-size: 26px; }
+            .timeout-text { font-size: 15px; }
+        }
+
+        @media (max-width: 380px) {
+            .game-container { padding: 10px; border-radius: 24px; }
+            .header { padding: 6px 8px; gap: 4px; }
+            .timer-box, .score-box, .progress-box { padding: 3px 10px; font-size: 12px; }
+            .timer-value { font-size: 18px; min-width: 40px; }
+            .score-box span { font-size: 16px; }
+            .question-area { padding: 18px 12px; }
+            .question-text { font-size: 16px; }
+            .option-btn { font-size: 14px; min-height: 54px; padding: 12px 6px; }
+            .menu-title { font-size: 24px; }
+            .start-btn { font-size: 18px; padding: 16px; letter-spacing: 1px; }
+            .result-screen h2 { font-size: 22px; }
+            .result-icon { font-size: 46px; }
+        }
+
+        @media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+            body { padding: 8px; }
+            .game-container { padding: 10px 14px 14px; border-radius: 24px; max-height: 100vh; overflow-y: auto; }
+            .header { margin-bottom: 10px; }
+            .progress-bar-wrap { margin-bottom: 10px; }
+            .question-area { padding: 16px 16px; margin-bottom: 12px; }
+            .question-text { font-size: 17px; }
+            .options-grid { gap: 8px; }
+            .option-btn { min-height: 48px; padding: 10px 6px; font-size: 14px; }
+            .menu-title { font-size: 26px; }
+            .menu-subtitle { font-size: 13px; margin-bottom: 14px; }
+            .menu-info { padding: 10px 16px; margin-bottom: 16px; }
+            .start-btn { padding: 14px 20px; font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="landscapeCanvas"></canvas>
+    <canvas id="snowCanvas"></canvas>
+
+    <div class="game-container" id="gameContainer">
+        <div class="header" id="headerBlock">
+            <div class="timer-box">
+                <span class="timer-icon">⏳</span>
+                <span class="timer-value" id="timerDisplay">30</span>
+            </div>
+            <div class="score-box">
+                🎯 <span id="scoreDisplay">0</span>
+            </div>
+            <div class="progress-box">
+                📋 <span id="progressDisplay">1/15</span>
+            </div>
+        </div>
+
+        <div class="progress-bar-wrap" id="progressBarWrap">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+
+        <div id="menuScreen" class="menu-screen">
+            <div class="menu-title">🎄 Что? Где? Под ёлкой? 🎄</div>
+            <div class="menu-subtitle">15 вопросов возрастающей сложности</div>
+
+            <div class="menu-info">
+                <div class="menu-info-item"><span class="emoji">⏳</span> 30 секунд на каждый вопрос</div>
+                <div class="menu-info-item"><span class="emoji">📈</span> 3 уровня сложности</div>
+                <div class="menu-info-item"><span class="emoji">💡</span> Интересный факт после каждого ответа</div>
+                <div class="menu-info-item"><span class="emoji">⏸️</span> Таймер замирает, пока читаете факт</div>
+                <div class="menu-info-item"><span class="emoji">🏆</span> Победа — 7 правильных ответов</div>
+            </div>
+
+            <button class="start-btn" id="startBtn">Старт</button>
+        </div>
+
+        <div id="quizScreen" class="hidden">
+            <div class="question-area">
+                <div class="question-level" id="levelBadge">Уровень 1 • Лёгкий</div>
+                <div class="question-text" id="questionText">Загрузка вопроса...</div>
+            </div>
+
+            <div class="options-grid" id="optionsContainer"></div>
+
+            <div id="timeoutNotice" class="timeout-notice hidden">
+                <div class="timeout-icon">⏰</div>
+                <div class="timeout-text">Ой, ты не успел... Ответ засчитан как неверный.</div>
+            </div>
+
+            <div id="factArea" class="fact-area hidden">
+                <div class="fact-icon">💡</div>
+                <div class="fact-content">
+                    <div class="fact-title">Интересный факт</div>
+                    <div class="fact-text" id="factText"></div>
+                </div>
+            </div>
+
+            <button class="next-btn hidden" id="nextBtn">Следующий вопрос →</button>
+        </div>
+
+        <!-- ★ Экран результатов обновлён ★ -->
+        <div id="resultScreen" class="result-screen hidden">
+            <div class="result-icon" id="resultIcon">🏆</div>
+            <h2 id="resultTitle">🎄 Игра завершена!</h2>
+            <div class="result-stats">
+                <div class="result-stat">✅ Правильных: <span id="finalCorrect">0</span></div>
+                <div class="result-stat goal">🎯 Цель: <span id="goalDisplay">7</span></div>
+                <div class="result-stat">📊 Всего: <span id="finalTotal">0</span></div>
+            </div>
+            <div class="result-message" id="resultMessage"></div>
+            <button class="restart-btn" id="restartBtn">Играть снова</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // =============== ПРОВЕРКА МОБИЛЬНОГО УСТРОЙСТВА ===============
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+            if (isTouch) {
+                document.documentElement.classList.add('touch-device');
+            }
+
+            // =============== НОВОГОДНИЙ ПЕЙЗАЖ ===============
+            const landscapeCanvas = document.getElementById('landscapeCanvas');
+            const lctx = landscapeCanvas.getContext('2d');
+
+            function resizeLandscape() {
+                landscapeCanvas.width = window.innerWidth;
+                landscapeCanvas.height = window.innerHeight;
+            }
+
+            function drawLandscape() {
+                const w = landscapeCanvas.width;
+                const h = landscapeCanvas.height;
+
+                lctx.clearRect(0, 0, w, h);
+
+                const skyGrad = lctx.createLinearGradient(0, 0, 0, h * 0.75);
+                skyGrad.addColorStop(0, '#050d1f');
+                skyGrad.addColorStop(0.5, '#0a2a3a');
+                skyGrad.addColorStop(1, '#0f3a2e');
+                lctx.fillStyle = skyGrad;
+                lctx.fillRect(0, 0, w, h);
+
+                lctx.save();
+                for (let i = 0; i < 120; i++) {
+                    const sx = (i * 137.5 + 40) % w;
+                    const sy = (i * 79.3 + 20) % (h * 0.55);
+                    const size = (i % 3) * 0.4 + 0.6;
+                    const alpha = 0.3 + ((i * 17) % 70) / 100;
+                    lctx.beginPath();
+                    lctx.arc(sx, sy, size, 0, Math.PI * 2);
+                    lctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    lctx.fill();
+                }
+                lctx.restore();
+
+                const moonX = w * 0.82;
+                const moonY = h * 0.14;
+                const moonR = Math.min(w, h) * 0.045;
+
+                const moonGlow = lctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 4);
+                moonGlow.addColorStop(0, 'rgba(255, 245, 200, 0.35)');
+                moonGlow.addColorStop(0.4, 'rgba(255, 240, 180, 0.12)');
+                moonGlow.addColorStop(1, 'rgba(255, 240, 180, 0)');
+                lctx.fillStyle = moonGlow;
+                lctx.beginPath();
+                lctx.arc(moonX, moonY, moonR * 4, 0, Math.PI * 2);
+                lctx.fill();
+
+                lctx.beginPath();
+                lctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                lctx.fillStyle = '#fdf3c8';
+                lctx.fill();
+
+                lctx.fillStyle = 'rgba(210, 190, 140, 0.35)';
+                lctx.beginPath();
+                lctx.arc(moonX - moonR * 0.3, moonY - moonR * 0.2, moonR * 0.22, 0, Math.PI * 2);
+                lctx.fill();
+                lctx.beginPath();
+                lctx.arc(moonX + moonR * 0.25, moonY + moonR * 0.15, moonR * 0.16, 0, Math.PI * 2);
+                lctx.fill();
+                lctx.beginPath();
+                lctx.arc(moonX + moonR * 0.1, moonY - moonR * 0.35, moonR * 0.1, 0, Math.PI * 2);
+                lctx.fill();
+
+                const hill1Grad = lctx.createLinearGradient(0, h * 0.6, 0, h);
+                hill1Grad.addColorStop(0, '#d6e8e0');
+                hill1Grad.addColorStop(1, '#b8d4c8');
+                lctx.fillStyle = hill1Grad;
+                lctx.beginPath();
+                lctx.moveTo(0, h * 0.75);
+                lctx.quadraticCurveTo(w * 0.25, h * 0.62, w * 0.5, h * 0.7);
+                lctx.quadraticCurveTo(w * 0.75, h * 0.78, w, h * 0.68);
+                lctx.lineTo(w, h);
+                lctx.lineTo(0, h);
+                lctx.closePath();
+                lctx.fill();
+
+                const hill2Grad = lctx.createLinearGradient(0, h * 0.75, 0, h);
+                hill2Grad.addColorStop(0, '#e8f3ed');
+                hill2Grad.addColorStop(1, '#cfe2d8');
+                lctx.fillStyle = hill2Grad;
+                lctx.beginPath();
+                lctx.moveTo(0, h * 0.85);
+                lctx.quadraticCurveTo(w * 0.35, h * 0.75, w * 0.7, h * 0.82);
+                lctx.quadraticCurveTo(w * 0.85, h * 0.85, w, h * 0.8);
+                lctx.lineTo(w, h);
+                lctx.lineTo(0, h);
+                lctx.closePath();
+                lctx.fill();
+
+                const hill3Grad = lctx.createLinearGradient(0, h * 0.88, 0, h);
+                hill3Grad.addColorStop(0, '#ffffff');
+                hill3Grad.addColorStop(1, '#e2eef0');
+                lctx.fillStyle = hill3Grad;
+                lctx.beginPath();
+                lctx.moveTo(0, h * 0.92);
+                lctx.quadraticCurveTo(w * 0.5, h * 0.86, w, h * 0.9);
+                lctx.lineTo(w, h);
+                lctx.lineTo(0, h);
+                lctx.closePath();
+                lctx.fill();
+
+                drawSmallTree(lctx, w * 0.12, h * 0.73, Math.min(w, h) * 0.035);
+                drawSmallTree(lctx, w * 0.22, h * 0.76, Math.min(w, h) * 0.028);
+                drawSmallTree(lctx, w * 0.88, h * 0.72, Math.min(w, h) * 0.032);
+                drawSmallTree(lctx, w * 0.75, h * 0.77, Math.min(w, h) * 0.025);
+
+                drawSnowman(lctx, w * 0.08, h * 0.87, Math.min(w, h) * 0.04);
+
+                drawBigTree(lctx, w * 0.5, h * 0.95, Math.min(w, h) * 0.22);
+            }
+
+            function drawSmallTree(c, x, y, size) {
+                c.save();
+                c.translate(x, y);
+
+                c.fillStyle = '#5e3a1e';
+                c.fillRect(-size * 0.04, 0, size * 0.08, size * 0.15);
+
+                c.fillStyle = '#1e5e3a';
+                c.beginPath();
+                c.moveTo(0, -size * 1.1);
+                c.lineTo(-size * 0.55, -size * 0.15);
+                c.lineTo(size * 0.55, -size * 0.15);
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#256e44';
+                c.beginPath();
+                c.moveTo(0, -size * 0.75);
+                c.lineTo(-size * 0.65, -size * 0.05);
+                c.lineTo(size * 0.65, -size * 0.05);
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#2c7f50';
+                c.beginPath();
+                c.moveTo(0, -size * 0.4);
+                c.lineTo(-size * 0.75, size * 0.08);
+                c.lineTo(size * 0.75, size * 0.08);
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                c.beginPath();
+                c.moveTo(-size * 0.55, -size * 0.15);
+                c.quadraticCurveTo(0, -size * 0.2, size * 0.55, -size * 0.15);
+                c.quadraticCurveTo(0, -size * 0.1, -size * 0.55, -size * 0.15);
+                c.fill();
+
+                c.restore();
+            }
+
+            function drawSnowman(c, x, y, size) {
+                c.save();
+                c.translate(x, y);
+
+                c.beginPath();
+                c.arc(0, -size * 1.0, size, 0, Math.PI * 2);
+                c.fillStyle = '#f8fcff';
+                c.fill();
+                c.strokeStyle = 'rgba(180, 200, 210, 0.6)';
+                c.lineWidth = 1;
+                c.stroke();
+
+                c.beginPath();
+                c.arc(0, -size * 2.2, size * 0.7, 0, Math.PI * 2);
+                c.fillStyle = '#ffffff';
+                c.fill();
+                c.stroke();
+
+                c.beginPath();
+                c.arc(0, -size * 3.1, size * 0.5, 0, Math.PI * 2);
+                c.fillStyle = '#ffffff';
+                c.fill();
+                c.stroke();
+
+                c.fillStyle = '#1a1a1a';
+                c.beginPath();
+                c.arc(-size * 0.18, -size * 3.2, size * 0.06, 0, Math.PI * 2);
+                c.fill();
+                c.beginPath();
+                c.arc(size * 0.18, -size * 3.2, size * 0.06, 0, Math.PI * 2);
+                c.fill();
+
+                c.fillStyle = '#ff8c2b';
+                c.beginPath();
+                c.moveTo(0, -size * 3.05);
+                c.lineTo(size * 0.35, -size * 2.95);
+                c.lineTo(0, -size * 2.9);
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#2a2a2a';
+                for (let i = 0; i < 3; i++) {
+                    c.beginPath();
+                    c.arc(0, -size * 2.3 + i * size * 0.3, size * 0.05, 0, Math.PI * 2);
+                    c.fill();
+                }
+
+                c.fillStyle = '#4a4a4a';
+                c.beginPath();
+                c.moveTo(-size * 0.4, -size * 3.45);
+                c.lineTo(size * 0.4, -size * 3.45);
+                c.lineTo(size * 0.3, -size * 3.95);
+                c.lineTo(-size * 0.3, -size * 3.95);
+                c.closePath();
+                c.fill();
+
+                c.fillStyle = '#d63434';
+                c.fillRect(-size * 0.55, -size * 2.75, size * 1.1, size * 0.22);
+
+                c.restore();
+            }
+
+            function drawBigTree(c, x, y, size) {
+                c.save();
+                c.translate(x, y);
+
+                c.beginPath();
+                c.ellipse(0, 0, size * 1.1, size * 0.15, 0, 0, Math.PI * 2);
+                c.fillStyle = 'rgba(0, 0, 0, 0.18)';
+                c.fill();
+
+                c.fillStyle = '#5e3a1e';
+                c.fillRect(-size * 0.08, -size * 0.3, size * 0.16, size * 0.3);
+
+                const layers = [
+                    { width: 1.1, height: 0.9, color: '#0f4a2c' },
+                    { width: 0.95, height: 0.85, color: '#145c36' },
+                    { width: 0.78, height: 0.8, color: '#1a6e42' },
+                    { width: 0.6, height: 0.75, color: '#218050' },
+                    { width: 0.42, height: 0.7, color: '#28925e' },
+                ];
+
+                let currentY = -size * 0.3;
+                for (let i = 0; i < layers.length; i++) {
+                    const layer = layers[i];
+                    const lw = size * layer.width;
+                    const lh = size * layer.height;
+                    c.fillStyle = layer.color;
+                    c.beginPath();
+                    c.moveTo(0, currentY - lh);
+                    c.lineTo(-lw, currentY);
+                    c.quadraticCurveTo(-lw * 0.9, currentY + size * 0.05, 0, currentY + size * 0.03);
+                    c.quadraticCurveTo(lw * 0.9, currentY + size * 0.05, lw, currentY);
+                    c.closePath();
+                    c.fill();
+
+                    c.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+                    c.lineWidth = 1.5;
+                    c.stroke();
+
+                    currentY -= lh * 0.55;
+                }
+
+                const starY = currentY - size * 0.05;
+                drawStar(c, 0, starY, size * 0.18, '#ffd93b', '#f0a000');
+
+                const lights = [];
+                for (let i = 0; i < 40; i++) {
+                    const t = i / 40;
+                    const angle = t * Math.PI * 10;
+                    const radius = size * (0.95 - t * 0.8);
+                    const lx = Math.cos(angle) * radius;
+                    const ly = -size * 0.3 - t * size * 2.6 + Math.sin(angle * 0.5) * size * 0.05;
+                    lights.push({ x: lx, y: ly, color: i % 3 === 0 ? '#ff5050' : (i % 3 === 1 ? '#50c8ff' : '#ffe45e') });
+                }
+                lights.forEach((light, idx) => {
+                    const glow = c.createRadialGradient(light.x, light.y, 0, light.x, light.y, size * 0.08);
+                    glow.addColorStop(0, light.color);
+                    glow.addColorStop(1, 'rgba(0,0,0,0)');
+                    c.fillStyle = glow;
+                    c.beginPath();
+                    c.arc(light.x, light.y, size * 0.08, 0, Math.PI * 2);
+                    c.fill();
+
+                    c.fillStyle = '#ffffff';
+                    c.beginPath();
+                    c.arc(light.x, light.y, size * 0.018, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = light.color;
+                    c.beginPath();
+                    c.arc(light.x, light.y, size * 0.012, 0, Math.PI * 2);
+                    c.fill();
+                });
+
+                const ornaments = [
+                    { x: -size * 0.55, y: -size * 0.7, r: size * 0.06, color: '#e63946' },
+                    { x: size * 0.5, y: -size * 0.85, r: size * 0.055, color: '#ffb703' },
+                    { x: -size * 0.35, y: -size * 1.3, r: size * 0.05, color: '#4cc9f0' },
+                    { x: size * 0.35, y: -size * 1.5, r: size * 0.055, color: '#e63946' },
+                    { x: -size * 0.15, y: -size * 1.95, r: size * 0.045, color: '#ffb703' },
+                    { x: size * 0.2, y: -size * 2.1, r: size * 0.05, color: '#4cc9f0' },
+                    { x: -size * 0.05, y: -size * 2.5, r: size * 0.04, color: '#e63946' },
+                    { x: size * 0.45, y: -size * 1.15, r: size * 0.045, color: '#f72585' },
+                    { x: -size * 0.6, y: -size * 1.05, r: size * 0.05, color: '#ffb703' },
+                    { x: size * 0.1, y: -size * 0.65, r: size * 0.045, color: '#4cc9f0' },
+                ];
+
+                ornaments.forEach(o => {
+                    c.beginPath();
+                    c.arc(o.x + 1, o.y + 1, o.r, 0, Math.PI * 2);
+                    c.fillStyle = 'rgba(0,0,0,0.3)';
+                    c.fill();
+
+                    const ballGrad = c.createRadialGradient(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.1, o.x, o.y, o.r);
+                    ballGrad.addColorStop(0, '#ffffff');
+                    ballGrad.addColorStop(0.3, o.color);
+                    ballGrad.addColorStop(1, o.color);
+                    c.beginPath();
+                    c.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+                    c.fillStyle = ballGrad;
+                    c.fill();
+                    c.strokeStyle = 'rgba(255,255,255,0.5)';
+                    c.lineWidth = 0.5;
+                    c.stroke();
+
+                    c.beginPath();
+                    c.arc(o.x - o.r * 0.3, o.y - o.r * 0.3, o.r * 0.2, 0, Math.PI * 2);
+                    c.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                    c.fill();
+                });
+
+                c.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                for (let i = 0; i < 5; i++) {
+                    const t = i / 5;
+                    const lw = size * (1.1 - t * 0.7);
+                    const ly = -size * 0.3 - t * size * 2.2;
+                    c.beginPath();
+                    c.ellipse(0, ly, lw * 0.9, size * 0.04, 0, 0, Math.PI * 2);
+                    c.fill();
+                }
+
+                drawGift(c, -size * 0.75, -size * 0.12, size * 0.28, '#e63946', '#ffd93b');
+                drawGift(c, -size * 0.35, -size * 0.08, size * 0.22, '#4cc9f0', '#ffffff');
+                drawGift(c, size * 0.45, -size * 0.1, size * 0.3, '#ffd93b', '#e63946');
+                drawGift(c, size * 0.8, -size * 0.05, size * 0.18, '#a06cff', '#ffffff');
+
+                c.restore();
+            }
+
+            function drawStar(c, x, y, size, color1, color2) {
+                const glow = c.createRadialGradient(x, y, 0, x, y, size * 3);
+                glow.addColorStop(0, 'rgba(255, 220, 80, 0.6)');
+                glow.addColorStop(1, 'rgba(255, 220, 80, 0)');
+                c.fillStyle = glow;
+                c.beginPath();
+                c.arc(x, y, size * 3, 0, Math.PI * 2);
+                c.fill();
+
+                c.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+                    const r = i % 2 === 0 ? size : size * 0.45;
+                    const px = x + Math.cos(angle) * r;
+                    const py = y + Math.sin(angle) * r;
+                    if (i === 0) c.moveTo(px, py);
+                    else c.lineTo(px, py);
+                }
+                c.closePath();
+                const grad = c.createLinearGradient(x, y - size, x, y + size);
+                grad.addColorStop(0, color1);
+                grad.addColorStop(1, color2);
+                c.fillStyle = grad;
+                c.fill();
+                c.strokeStyle = '#fff5b0';
+                c.lineWidth = 1;
+                c.stroke();
+            }
+
+            function drawGift(c, x, y, size, color, ribbonColor) {
+                c.save();
+                c.translate(x, y);
+
+                c.fillStyle = color;
+                c.fillRect(-size / 2, -size, size, size);
+
+                c.fillStyle = 'rgba(0,0,0,0.2)';
+                c.fillRect(-size / 2 + size * 0.05, -size + size * 0.05, size, size);
+
+                c.fillStyle = color;
+                c.fillRect(-size / 2, -size, size, size);
+
+                c.fillStyle = ribbonColor;
+                c.fillRect(-size * 0.06, -size, size * 0.12, size);
+
+                c.fillStyle = ribbonColor;
+                c.fillRect(-size / 2, -size * 0.65, size, size * 0.12);
+
+                c.fillStyle = ribbonColor;
+                c.beginPath();
+                c.ellipse(-size * 0.12, -size - size * 0.05, size * 0.15, size * 0.08, -0.4, 0, Math.PI * 2);
+                c.fill();
+                c.beginPath();
+                c.ellipse(size * 0.12, -size - size * 0.05, size * 0.15, size * 0.08, 0.4, 0, Math.PI * 2);
+                c.fill();
+                c.beginPath();
+                c.arc(0, -size, size * 0.06, 0, Math.PI * 2);
+                c.fill();
+
+                c.restore();
+            }
+
+            // =============== ПАДАЮЩИЙ СНЕГ ===============
+            const snowCanvas = document.getElementById('snowCanvas');
+            const sctx = snowCanvas.getContext('2d');
+            let snowflakes = [];
+            let snowAnimationId = null;
+
+            function resizeSnowCanvas() {
+                snowCanvas.width = window.innerWidth;
+                snowCanvas.height = window.innerHeight;
+            }
+
+            function createSnowflakes(count) {
+                snowflakes = [];
+                for (let i = 0; i < count; i++) {
+                    snowflakes.push({
+                        x: Math.random() * snowCanvas.width,
+                        y: Math.random() * snowCanvas.height,
+                        radius: Math.random() * 2.5 + 0.8,
+                        speedY: Math.random() * 0.8 + 0.3,
+                        speedX: Math.random() * 0.5 - 0.25,
+                        opacity: Math.random() * 0.5 + 0.35,
+                        wobble: Math.random() * Math.PI * 2,
+                        wobbleSpeed: Math.random() * 0.02 + 0.005
+                    });
+                }
+            }
+
+            function drawSnow() {
+                sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+                for (let f of snowflakes) {
+                    sctx.beginPath();
+                    sctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                    sctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    sctx.shadowColor = 'rgba(255,255,255,0.7)';
+                    sctx.shadowBlur = 4;
+                    sctx.fill();
+                    sctx.shadowBlur = 0;
+                }
+            }
+
+            function updateSnow() {
+                for (let f of snowflakes) {
+                    f.wobble += f.wobbleSpeed;
+                    f.x += Math.sin(f.wobble) * 0.4 + f.speedX;
+                    f.y += f.speedY;
+                    if (f.y > snowCanvas.height + 5) {
+                        f.y = -5;
+                        f.x = Math.random() * snowCanvas.width;
+                    }
+                    if (f.x > snowCanvas.width + 5) f.x = -5;
+                    if (f.x < -5) f.x = snowCanvas.width + 5;
+                }
+            }
+
+            function snowLoop() {
+                updateSnow();
+                drawSnow();
+                snowAnimationId = requestAnimationFrame(snowLoop);
+            }
+
+            function initSnow() {
+                resizeSnowCanvas();
+                const area = window.innerWidth * window.innerHeight;
+                const divisor = isMobile ? 12000 : 8000;
+                const count = Math.min(isMobile ? 150 : 250, Math.floor(area / divisor));
+                createSnowflakes(count);
+                if (snowAnimationId) cancelAnimationFrame(snowAnimationId);
+                snowLoop();
+            }
+
+            function initBackground() {
+                resizeLandscape();
+                drawLandscape();
+                initSnow();
+            }
+
+            let bgResizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(bgResizeTimeout);
+                bgResizeTimeout = setTimeout(() => {
+                    resizeLandscape();
+                    drawLandscape();
+                    resizeSnowCanvas();
+                    const area = window.innerWidth * window.innerHeight;
+                    const divisor = isMobile ? 12000 : 8000;
+                    const targetCount = Math.min(isMobile ? 150 : 250, Math.floor(area / divisor));
+                    if (snowflakes.length < targetCount) {
+                        for (let i = snowflakes.length; i < targetCount; i++) {
+                            snowflakes.push({
+                                x: Math.random() * snowCanvas.width,
+                                y: Math.random() * snowCanvas.height,
+                                radius: Math.random() * 2.5 + 0.8,
+                                speedY: Math.random() * 0.8 + 0.3,
+                                speedX: Math.random() * 0.5 - 0.25,
+                                opacity: Math.random() * 0.5 + 0.35,
+                                wobble: Math.random() * Math.PI * 2,
+                                wobbleSpeed: Math.random() * 0.02 + 0.005
+                            });
+                        }
+                    } else if (snowflakes.length > targetCount) {
+                        snowflakes = snowflakes.slice(0, targetCount);
+                    }
+                }, 150);
+            });
+
+            initBackground();
+
+            // =============== 15 САМЫХ ИНТЕРЕСНЫХ ВОПРОСОВ ===============
+            const QUESTIONS = [
+                // --- ЛЁГКИЕ (1–5) ---
+                {
+                    question: "Какой русский правитель ввёл празднование Нового года 1 января?",
+                    options: ["Иван Грозный", "Пётр I", "Екатерина II", "Александр I"],
+                    correct: 1,
+                    fact: "Пётр I в 1699 году издал указ о переносе празднования Нового года с 1 сентября на 1 января. Также он приказал украшать дома еловыми ветвями и запускать фейерверки."
+                },
+                {
+                    question: "Как называется традиционное рождественское полено, которое жгут в Европе?",
+                    options: ["Бадник", "Йоль", "Тюдо", "Клаус"],
+                    correct: 0,
+                    fact: "Рождественское полено (бадник) — древняя традиция. В Сербии и Черногории его торжественно срубают в Сочельник, а в некоторых регионах Европы полено жгут всю ночь, веря, что оно приносит удачу."
+                },
+                {
+                    question: "Как зовут Деда Мороза в Беларуси?",
+                    options: ["Зюзя", "Бабо Натале", "Ни один ответ не верный", "Ежишек"],
+                    correct: 0,
+                    fact: "В белорусской мифологии Зюзя — это древний бог зимы, холода и стужи, которого считают прообразом или «предком» современного Деда Мороза."
+                },
+                {
+                    question: "Что такое пуансеттия?",
+                    options: ["Блюдо", "Цветок", "Обряд", "Украшение"],
+                    correct: 1,
+                    fact: "Пуансеттия получила название «рождественская звезда» из-за формы листьев, напоминающих Вифлеемскую звезду. В Мексике её называют «цветком святой ночи» (Flor de Nochebuena)."
+                },
+                {
+                    question: "Как называется традиционный русский рождественский напиток из мёда и пряностей?",
+                    options: ["Сбитень", "Айран", "Чача", "Квас"],
+                    correct: 0,
+                    fact: "Сбитень — горячий напиток из мёда, воды и пряностей (корица, гвоздика, имбирь). Он был популярен на Руси ещё в XV веке и считался целебным средством от простуды."
+                },
+                // --- СРЕДНИЕ (6–10) ---
+                {
+                    question: "В какой стране на Новый год принято разбивать тарелки о стены?",
+                    options: ["Италия", "Греция", "Дания", "Испания"],
+                    correct: 2,
+                    fact: "В Дании в новогоднюю ночь принято разбивать тарелки о двери домов друзей и соседей. Чем больше осколков у порога — тем больше удачи и друзей будет в новом году!"
+                },
+                {
+                    question: "Что в Испании съедают на удачу с каждым ударом часов?",
+                    options: ["12 оливок", "12 виноградин", "12 орехов", "12 конфет"],
+                    correct: 1,
+                    fact: "Испанская традиция «12 виноградин» (Las doce uvas de la suerte) существует с 1909 года. С каждым ударом часов нужно съесть одну виноградину — кто успеет, того ждёт удача весь год."
+                },
+                {
+                    question: "В какой стране Деда Мороза зовут Йоулупукки?",
+                    options: ["Швеция", "Норвегия", "Финляндия", "Дания"],
+                    correct: 2,
+                    fact: "Йоулупукки в переводе с финского означает «рождественский козёл». Раньше он ходил по домам в козлиной шкуре и пугал непослушных детей, но со временем стал добрым дарителем подарков."
+                },
+                {
+                    question: "Какой город официально считается родиной Санта-Клауса?",
+                    options: ["Лапландия", "Рованиеми", "Тромсё", "Мурманск"],
+                    correct: 1,
+                    fact: "Рованиеми — столица финской Лапландии, считается официальной родиной Санта-Клауса с 1985 года. Здесь находится его резиденция, почта и знаменитая «Полярная линия»."
+                },
+                {
+                    question: "Какого числа католическое Рождество?",
+                    options: ["24 декабря", "25 декабря", "6 января", "7 января"],
+                    correct: 1,
+                    fact: "Католики и большинство протестантов празднуют Рождество 25 декабря по григорианскому календарю. При этом вечер 24 декабря называется Сочельником и считается временем главных семейных торжеств."
+                },
+                // --- СЛОЖНЫЕ (11–15) ---
+                {
+                    question: "В какой стране на Новый год выбрасывают из окна старую мебель?",
+                    options: ["Италия", "Франция", "Германия", "Швеция"],
+                    correct: 0,
+                    fact: "Итальянская традиция выбрасывать старую мебель из окон в новогоднюю ночь символизирует избавление от прошлогодних проблем. Впрочем, в наши дни это скорее красивая легенда, чем реальная практика."
+                },
+                {
+                    question: "Какой святой считается прототипом Санта-Клауса?",
+                    options: ["Святой Валентин", "Святой Николай", "Святой Патрик", "Святой Георгий"],
+                    correct: 1,
+                    fact: "Святой Николай Мирликийский жил в IV веке и прославился тайной помощью бедным. Однажды он бросил в окно трёх дочерей обедневшего дворянина мешочки с золотом — так появилась легенда о подарках в чулках."
+                },
+                {
+                    question: "Сколько свечей традиционно зажигают в адвент-венке?",
+                    options: ["1", "4", "7", "12"],
+                    correct: 1,
+                    fact: "Адвент-венок с четырьмя свечами появился в Германии в 1839 году. Каждое воскресенье адвента зажигают по одной свече, символизирующей одну из недель ожидания Рождества."
+                },
+                {
+                    question: "Какой фильм Фрэнка Капры стал рождественской классикой?",
+                    options: ["Эта замечательная жизнь", "Чудо на 34-й улице", "Один дома", "Рождественская история"],
+                    correct: 0,
+                    fact: "Фильм «Эта замечательная жизнь» (1946) провалился в прокате, но со временем стал культовым. Американцы ежегодно пересматривают его на Рождество, а Американский институт кино назвал его самым вдохновляющим фильмом всех времён."
+                },
+                {
+                    question: "Какой писатель создал образ «Рождественской песни в прозе» (A Christmas Carol)?",
+                    options: ["Чарльз Диккенс", "Марк Твен", "Оскар Уайльд", "Эрнест Хемингуэй"],
+                    correct: 0,
+                    fact: "Чарльз Диккенс написал «Рождественскую песнь» в 1843 году всего за шесть недель. Книга мгновенно стала бестселлером и, по мнению многих историков, возродила интерес к празднованию Рождества в викторианской Англии."
+                }
+            ];
+
+            const TOTAL_QUESTIONS = 15;
+            const WIN_THRESHOLD = 7; // ★ Порог победы: 7 правильных ответов ★
+
+            // ----- СОСТОЯНИЕ ИГРЫ -----
+            let currentQuestionIndex = 0;
+            let correctAnswersCount = 0;
+            let timeLeft = 30;
+            let timerInterval = null;
+            let isGameActive = false;
+            let answeredCurrent = false;
+            let questionsOrder = [];
+            let isFactShown = false;
+
+            // DOM-элементы
+            const timerDisplay = document.getElementById('timerDisplay');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const progressDisplay = document.getElementById('progressDisplay');
+            const progressBarFill = document.getElementById('progressBarFill');
+            const questionText = document.getElementById('questionText');
+            const optionsContainer = document.getElementById('optionsContainer');
+            const levelBadge = document.getElementById('levelBadge');
+            const quizScreen = document.getElementById('quizScreen');
+            const resultScreen = document.getElementById('resultScreen');
+            const finalCorrect = document.getElementById('finalCorrect');
+            const finalTotal = document.getElementById('finalTotal');
+            const resultMessage = document.getElementById('resultMessage');
+            const restartBtn = document.getElementById('restartBtn');
+
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const goalDisplay = document.getElementById('goalDisplay');
+
+            const menuScreen = document.getElementById('menuScreen');
+            const startBtn = document.getElementById('startBtn');
+            const headerBlock = document.getElementById('headerBlock');
+            const progressBarWrap = document.getElementById('progressBarWrap');
+
+            const factArea = document.getElementById('factArea');
+            const factText = document.getElementById('factText');
+            const nextBtn = document.getElementById('nextBtn');
+            const timeoutNotice = document.getElementById('timeoutNotice');
+
+            // ----- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ -----
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function prepareQuestions() {
+                questionsOrder = QUESTIONS.map((q) => {
+                    const optionsCopy = [...q.options];
+                    const correctValue = q.options[q.correct];
+                    shuffleArray(optionsCopy);
+                    const newCorrectIndex = optionsCopy.indexOf(correctValue);
+                    return {
+                        ...q,
+                        options: optionsCopy,
+                        correct: newCorrectIndex
+                    };
+                });
+            }
+
+            function getLevelInfo(questionNumber) {
+                if (questionNumber <= 5) {
+                    return { level: 1, label: 'Уровень 1 • Лёгкий', color: '#84d67d' };
+                } else if (questionNumber <= 10) {
+                    return { level: 2, label: 'Уровень 2 • Средний', color: '#f5d34b' };
+                } else {
+                    return { level: 3, label: 'Уровень 3 • Сложный', color: '#f0a13b' };
+                }
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                timerDisplay.classList.remove('danger');
+            }
+
+            function resumeTimer() {
+                if (timerInterval) return;
+                timerDisplay.classList.remove('paused');
+                timerInterval = setInterval(() => {
+                    timeLeft -= 1;
+                    timerDisplay.textContent = timeLeft >= 0 ? timeLeft : 0;
+
+                    if (timeLeft <= 10) {
+                        timerDisplay.classList.add('danger');
+                    } else {
+                        timerDisplay.classList.remove('danger');
+                    }
+
+                    if (timeLeft <= 0) {
+                        stopTimer();
+                        if (!answeredCurrent) {
+                            timeOutAnswer();
+                        }
+                    }
+                }, 1000);
+            }
+
+            function startTimer() {
+                stopTimer();
+                timeLeft = 30;
+                timerDisplay.textContent = timeLeft;
+                timerDisplay.classList.remove('danger', 'paused');
+                resumeTimer();
+            }
+
+            function updateHeader() {
+                scoreDisplay.textContent = correctAnswersCount;
+                progressDisplay.textContent = `${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+                const percent = (currentQuestionIndex / TOTAL_QUESTIONS) * 100;
+                progressBarFill.style.width = `${percent}%`;
+            }
+
+            // ★ Обновлённая финальная логика с условием победы ★
+            function endGame(customTimeMessage = '') {
+                stopTimer();
+                isGameActive = false;
+                isFactShown = false;
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+
+                finalCorrect.textContent = correctAnswersCount;
+                finalTotal.textContent = TOTAL_QUESTIONS;
+                goalDisplay.textContent = WIN_THRESHOLD;
+                progressBarFill.style.width = '100%';
+                progressDisplay.textContent = `${TOTAL_QUESTIONS}/${TOTAL_QUESTIONS}`;
+
+                const isWin = correctAnswersCount >= WIN_THRESHOLD;
+
+                if (isWin) {
+                    // ★ Победа ★
+                    resultIcon.textContent = '🏆';
+                    resultTitle.textContent = '🎄 Победа!';
+                    resultMessage.textContent = 'Поздравляем, вы прошли этот квиз и спасли праздник!';
+                    resultMessage.classList.remove('lose');
+                } else {
+                    // ★ Поражение ★
+                    resultIcon.textContent = '😞';
+                    resultTitle.textContent = '🎄 Игра завершена';
+                    resultMessage.textContent = 'Ой, а ты точно не Гринч?';
+                    resultMessage.classList.add('lose');
+                }
+
+                // Если игра завершилась из-за времени — показываем это отдельной строкой сверху
+                if (customTimeMessage) {
+                    resultMessage.innerHTML = `${customTimeMessage}<br>${resultMessage.textContent}`;
+                }
+            }
+
+            function showFact() {
+                const q = questionsOrder[currentQuestionIndex];
+                if (!q || !q.fact) return;
+
+                factText.textContent = q.fact;
+                factArea.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+                isFactShown = true;
+            }
+
+            function hideFact() {
+                factArea.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                isFactShown = false;
+            }
+
+            function timeOutAnswer() {
+                if (!isGameActive || answeredCurrent) return;
+
+                const q = questionsOrder[currentQuestionIndex];
+                if (!q) return;
+
+                const allButtons = optionsContainer.querySelectorAll('.option-btn');
+                allButtons.forEach(b => b.disabled = true);
+
+                answeredCurrent = true;
+
+                allButtons.forEach((b, idx) => {
+                    if (idx === q.correct) {
+                        b.classList.add('correct');
+                    }
+                });
+
+                timeoutNotice.classList.remove('hidden');
+                showFact();
+            }
+
+            function renderQuestion() {
+                if (!isGameActive) return;
+
+                const q = questionsOrder[currentQuestionIndex];
+                if (!q) {
+                    endGame('Поздравляю, вы прошли этот квиз!');
+                    return;
+                }
+
+                hideFact();
+                timeoutNotice.classList.add('hidden');
+
+                const questionNumber = currentQuestionIndex + 1;
+                const levelInfo = getLevelInfo(questionNumber);
+                levelBadge.textContent = levelInfo.label;
+                levelBadge.style.background = levelInfo.color;
+
+                questionText.textContent = q.question;
+                optionsContainer.innerHTML = '';
+
+                q.options.forEach((option, index) => {
+                    const btn = document.createElement('button');
+                    btn.classList.add('option-btn');
+                    btn.textContent = option;
+                    btn.dataset.index = index;
+                    btn.addEventListener('click', () => handleAnswer(index, btn));
+                    btn.addEventListener('touchend', (e) => {
+                        e.preventDefault();
+                        if (btn._touchHandled) return;
+                        btn._touchHandled = true;
+                        setTimeout(() => { btn._touchHandled = false; }, 500);
+                        handleAnswer(index, btn);
+                    });
+                    optionsContainer.appendChild(btn);
+                });
+
+                answeredCurrent = false;
+                updateHeader();
+                startTimer();
+            }
+
+            function handleAnswer(selectedIndex, btnElement) {
+                if (!isGameActive || answeredCurrent) return;
+
+                const q = questionsOrder[currentQuestionIndex];
+                if (!q) return;
+
+                const allButtons = optionsContainer.querySelectorAll('.option-btn');
+                allButtons.forEach(b => b.disabled = true);
+
+                answeredCurrent = true;
+                const isCorrect = (selectedIndex === q.correct);
+
+                if (isCorrect) {
+                    btnElement.classList.add('correct');
+                    correctAnswersCount += 1;
+                } else {
+                    btnElement.classList.add('wrong');
+                    allButtons.forEach((b, idx) => {
+                        if (idx === q.correct) {
+                            b.classList.add('correct');
+                        }
+                    });
+                }
+
+                stopTimer();
+                scoreDisplay.textContent = correctAnswersCount;
+                timeoutNotice.classList.add('hidden');
+                showFact();
+            }
+
+            function goToNextQuestion() {
+                if (!isGameActive) return;
+
+                if (currentQuestionIndex + 1 >= TOTAL_QUESTIONS) {
+                    endGame('Поздравляю, вы прошли этот квиз!');
+                    return;
+                }
+
+                currentQuestionIndex++;
+                renderQuestion();
+            }
+
+            function bindTouchButton(btn, handler) {
+                btn.addEventListener('click', handler);
+                btn.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    if (btn._touchHandled) return;
+                    btn._touchHandled = true;
+                    setTimeout(() => { btn._touchHandled = false; }, 500);
+                    handler();
+                });
+            }
+
+            bindTouchButton(nextBtn, goToNextQuestion);
+
+            function startGame() {
+                stopTimer();
+                prepareQuestions();
+
+                currentQuestionIndex = 0;
+                correctAnswersCount = 0;
+                timeLeft = 30;
+                isGameActive = true;
+                answeredCurrent = false;
+                isFactShown = false;
+
+                scoreDisplay.textContent = '0';
+                progressDisplay.textContent = `1/${TOTAL_QUESTIONS}`;
+                progressBarFill.style.width = '0%';
+                timerDisplay.textContent = '30';
+                timerDisplay.classList.remove('danger', 'paused');
+
+                menuScreen.classList.add('hidden');
+                resultScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+                headerBlock.classList.remove('hidden');
+                progressBarWrap.classList.remove('hidden');
+
+                hideFact();
+                timeoutNotice.classList.add('hidden');
+                renderQuestion();
+            }
+
+            function showMenu() {
+                stopTimer();
+                isGameActive = false;
+                menuScreen.classList.remove('hidden');
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.add('hidden');
+                headerBlock.classList.add('hidden');
+                progressBarWrap.classList.add('hidden');
+                hideFact();
+                timeoutNotice.classList.add('hidden');
+            }
+
+            bindTouchButton(startBtn, startGame);
+            bindTouchButton(restartBtn, showMenu);
+
+            window.addEventListener('load', () => {
+                showMenu();
+            });
+
+            // =============== ЗАЩИТА ОТ RANDOM ZOOM НА МОБИЛЬНЫХ ===============
+            document.addEventListener('gesturestart', function(e) {
+                e.preventDefault();
+            });
+            document.addEventListener('gesturechange', function(e) {
+                e.preventDefault();
+            });
+            document.addEventListener('gestureend', function(e) {
+                e.preventDefault();
+            });
+
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(e) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+
+        })();
+    </script>
+</body>
+</html>

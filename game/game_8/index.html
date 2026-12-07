@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0c29">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Марсик беги</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            font-family: 'Arial', sans-serif;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            position: fixed;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        #titleMobile {
+            position: absolute;
+            top: max(8px, env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00ff88;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff88, 0 0 20px #00ffff;
+            letter-spacing: 1px;
+            z-index: 20;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        #canvasWrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+        canvas {
+            display: block;
+            border-radius: 8px;
+            background: #111;
+            touch-action: none;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* Стартовое окно с правилами */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(6px);
+            padding: 20px;
+        }
+        #startPanel {
+            background: linear-gradient(160deg, #1a1a3e, #0f0c29);
+            border: 2px solid #00ffff;
+            border-radius: 20px;
+            padding: 24px 22px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.4), 0 0 80px rgba(0, 255, 136, 0.2);
+            text-align: center;
+            animation: panelIn 0.4s ease-out;
+        }
+        @keyframes panelIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        #startPanel h1 {
+            margin: 0 0 4px;
+            font-size: 30px;
+            color: #00ff88;
+            text-shadow: 0 0 15px #00ff88, 0 0 30px #00ffff;
+            letter-spacing: 2px;
+        }
+        #startPanel .subtitle {
+            color: #00ffff;
+            font-size: 13px;
+            margin-bottom: 18px;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        .rules-list {
+            text-align: left;
+            margin: 0 0 22px;
+            padding: 0;
+            list-style: none;
+        }
+        .rules-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #e0e0ff;
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+        .rules-list .rule-icon {
+            flex-shrink: 0;
+            font-size: 20px;
+            line-height: 1.2;
+            width: 26px;
+            text-align: center;
+        }
+        .rules-list .rule-text b {
+            color: #00ff88;
+        }
+        #startBtn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 30px;
+            border: 3px solid #fff;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 0 25px #00ffff, 0 0 50px #ff00ff;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        #startBtn:active {
+            transform: scale(0.96);
+        }
+
+        #restartBtn {
+            position: absolute;
+            top: 68%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 18px 40px;
+            border-radius: 30px;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            border: 3px solid #fff;
+            box-shadow: 0 0 30px #00ffff, 0 0 60px #ff00ff;
+            color: #fff;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            z-index: 40;
+            display: none;
+            cursor: pointer;
+            letter-spacing: 1px;
+            touch-action: manipulation;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        #restartBtn:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 30px #00ffff, 0 0 60px #ff00ff; }
+            50% { box-shadow: 0 0 50px #00ffff, 0 0 80px #ff00ff; }
+        }
+        #hint {
+            position: absolute;
+            bottom: max(30px, calc(env(safe-area-inset-bottom) + 30px));
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 13px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            z-index: 20;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0.5s;
+            white-space: nowrap;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .desktop-hint { display: block; }
+            .mobile-hint { display: none; }
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .desktop-hint { display: none; }
+            .mobile-hint { display: block; }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            #titleMobile { font-size: 12px; }
+            #hint {
+                bottom: max(15px, calc(env(safe-area-inset-bottom) + 15px));
+                font-size: 12px;
+            }
+            #startPanel { padding: 16px; max-width: 380px; }
+            #startPanel h1 { font-size: 22px; }
+            .rules-list li { font-size: 12px; margin-bottom: 8px; }
+            #startBtn { padding: 12px; font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div id="titleMobile">МАРСИК БЕГИ</div>
+        <div id="canvasWrapper">
+            <canvas id="gameCanvas" width="600" height="900"></canvas>
+        </div>
+        <div id="hint">
+            <span class="desktop-hint">Пробел или клик — прыжок (двойной в воздухе!)</span>
+            <span class="mobile-hint">Коснись экрана — прыжок (двойной в воздухе!)</span>
+        </div>
+        <div id="restartBtn">ИГРАТЬ СНОВА</div>
+
+        <!-- Стартовое окно с правилами -->
+        <div id="startScreen">
+            <div id="startPanel">
+                <h1>МАРСИК БЕГИ</h1>
+                <div class="subtitle">Новогоднее приключение 🎄</div>
+                <ul class="rules-list">
+                    <li>
+                        <span class="rule-icon">⬆</span>
+                        <span class="rule-text"><b>Прыжок</b> — тап по экрану, клик или пробел. В воздухе доступен <b>двойной прыжок</b>.</span>
+                    </li>
+                    <li>
+                        <span class="rule-icon">🌲</span>
+                        <span class="rule-text">Перепрыгивай <b>новогодние ёлки</b> — столкновение с ними завершает игру.</span>
+                    </li>
+                    <li>
+                        <span class="rule-icon">🍪</span>
+                        <span class="rule-text">Собирай <b>печеньки</b> — они парят в воздухе и на платформах.</span>
+                    </li>
+                    <li>
+                        <span class="rule-icon">🪵</span>
+                        <span class="rule-text">Запрыгивай на <b>снежные полочки</b> сверху и используй их как ступеньки.</span>
+                    </li>
+                    <li>
+                        <span class="rule-icon">🛸</span>
+                        <span class="rule-text">Доберись до <b>НЛО</b> — оно заберёт Марсика на новогодний праздник!</span>
+                    </li>
+                </ul>
+                <button id="startBtn">НАЧАТЬ ИГРУ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const restartBtn = document.getElementById('restartBtn');
+        const hint = document.getElementById('hint');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+
+        // --- Размеры поля (портретное, высокое) ---
+        const BASE_WIDTH = 600;
+        const BASE_HEIGHT = 900;
+        canvas.width = BASE_WIDTH;
+        canvas.height = BASE_HEIGHT;
+
+        // --- Адаптация canvas ---
+        function resizeCanvas() {
+            const wrapperRect = canvasWrapper.getBoundingClientRect();
+            const availW = wrapperRect.width;
+            const availH = wrapperRect.height;
+
+            const isMobile = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+            const isLandscape = window.innerWidth > window.innerHeight;
+
+            let paddingTop = isMobile ? 60 : 20;
+            let paddingBottom = isMobile ? 50 : 20;
+            let paddingX = isMobile ? 10 : 20;
+
+            if (isLandscape && isMobile) {
+                paddingTop = 40;
+                paddingBottom = 25;
+                paddingX = 15;
+            }
+
+            const maxW = availW - paddingX * 2;
+            const maxH = availH - paddingTop - paddingBottom;
+
+            const aspect = BASE_WIDTH / BASE_HEIGHT;
+            let h = maxH;
+            let w = h * aspect;
+            if (w > maxW) {
+                w = maxW;
+                h = w / aspect;
+            }
+
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
+
+        // --- Константы ---
+        const GROUND_Y = 800;
+        const GRAVITY = 0.6;
+        const JUMP_FORCE = -15;
+        const DOUBLE_JUMP_FORCE = -13;
+        const CAT_WIDTH = 70;
+        const CAT_HEIGHT = 45;
+        const TREE_WIDTH = 45;
+
+        const FINISH_DISTANCE = 7500;
+        const UFO_APPEAR_AT = 1200;
+        const UFO_SPEED = 5;
+
+        // --- Состояние игры ---
+        let score = 0;
+        let cookieCount = 0;
+        let distance = 0;
+        let gameOver = false;
+        let gameWon = false;
+        let gameStarted = false;   // игра запущена после стартового окна
+        let frameCount = 0;
+        let treeTimer = 0;
+        let cookieTimer = 0;
+        let birdTimer = 0;
+        let platformTimer = 0;
+
+        let abductionPhase = 0;
+        let catAbductX = 0;
+        let catAbductY = 0;
+        let catAbductScale = 1;
+        let catAbductRotation = 0;
+
+        const cat = {
+            x: 100,
+            y: GROUND_Y - CAT_HEIGHT,
+            width: CAT_WIDTH,
+            height: CAT_HEIGHT,
+            vy: 0,
+            isJumping: false,
+            jumpsUsed: 0,
+            standingPlatform: null
+        };
+
+        let trees = [];
+        let cookies = [];
+        let birds = [];
+        let platforms = [];
+        let jumpParticles = [];
+
+        const ufo = {
+            x: canvas.width + 200,
+            y: 200,
+            width: 80,
+            height: 30,
+            active: false,
+            reached: false,
+            abducting: false
+        };
+
+        // --- Генерация случайных высот для печенек ---
+        function generateCookieHeights() {
+            const heights = [];
+            const minH = GROUND_Y - 220;
+            const maxH = GROUND_Y - 90;
+            for (let i = 0; i < 12; i++) {
+                heights.push(minH + Math.random() * (maxH - minH));
+            }
+            return heights;
+        }
+
+        let cookieHeights = generateCookieHeights();
+        let cookieHeightIndex = 0;
+
+        function resetGame() {
+            score = 0;
+            cookieCount = 0;
+            distance = 0;
+            gameOver = false;
+            gameWon = false;
+            frameCount = 0;
+            treeTimer = 0;
+            cookieTimer = 0;
+            birdTimer = 0;
+            platformTimer = 0;
+            trees = [];
+            cookies = [];
+            birds = [];
+            platforms = [];
+            jumpParticles = [];
+            abductionPhase = 0;
+            catAbductScale = 1;
+            catAbductRotation = 0;
+            cat.y = GROUND_Y - CAT_HEIGHT;
+            cat.vy = 0;
+            cat.isJumping = false;
+            cat.jumpsUsed = 0;
+            cat.standingPlatform = null;
+            ufo.x = canvas.width + 200;
+            ufo.y = 200;
+            ufo.active = false;
+            ufo.reached = false;
+            ufo.abducting = false;
+            restartBtn.style.display = 'none';
+            hint.style.opacity = '1';
+
+            cookieHeights = generateCookieHeights();
+            cookieHeightIndex = 0;
+        }
+
+        // --- Старт игры по кнопке ---
+        function startGame() {
+            resetGame();
+            gameStarted = true;
+            startScreen.style.display = 'none';
+        }
+
+        startBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            startGame();
+        });
+        startBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            startGame();
+        }, { passive: false });
+
+        // --- Управление (двойной прыжок) ---
+        function doJump() {
+            if (!gameStarted) return;
+
+            if (gameOver) {
+                resetGame();
+                return;
+            }
+            if (gameWon && abductionPhase >= 100) {
+                resetGame();
+                return;
+            }
+            if (ufo.abducting) return;
+
+            if (cat.jumpsUsed === 0) {
+                cat.vy = JUMP_FORCE;
+                cat.isJumping = true;
+                cat.jumpsUsed = 1;
+                cat.standingPlatform = null;
+                hint.style.opacity = '0';
+                spawnJumpParticles();
+            } else if (cat.jumpsUsed === 1) {
+                cat.vy = DOUBLE_JUMP_FORCE;
+                cat.isJumping = true;
+                cat.jumpsUsed = 2;
+                spawnJumpParticles();
+            }
+        }
+
+        function spawnJumpParticles() {
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                jumpParticles.push({
+                    x: cat.x + cat.width / 2,
+                    y: cat.y + cat.height,
+                    vx: Math.cos(angle) * (1 + Math.random() * 2),
+                    vy: Math.sin(angle) * (1 + Math.random() * 2) + 1,
+                    life: 20,
+                    maxLife: 20,
+                    size: 2 + Math.random() * 3
+                });
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                doJump();
+            }
+        });
+
+        canvas.addEventListener('click', doJump);
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            doJump();
+        }, { passive: false });
+
+        restartBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            resetGame();
+        }, { passive: false });
+        restartBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetGame();
+        });
+
+        // --- Логика ---
+        function update() {
+            if (!gameStarted) return;
+            if (gameOver) return;
+
+            frameCount++;
+
+            if (ufo.abducting) {
+                abductionPhase += 1.2;
+
+                const targetX = ufo.x + ufo.width / 2;
+                const targetY = ufo.y + ufo.height / 2;
+
+                const t = Math.min(abductionPhase / 60, 1);
+                const startX = cat.x + cat.width / 2;
+                const startY = cat.y + cat.height / 2;
+
+                const spiralX = Math.sin(abductionPhase * 0.3) * (1 - t) * 30;
+                catAbductX = startX + (targetX - startX) * t + spiralX;
+                catAbductY = startY + (targetY - startY) * t;
+
+                catAbductScale = 1 - t * 0.8;
+                catAbductRotation += 0.15;
+
+                if (abductionPhase >= 100) {
+                    gameWon = true;
+                    restartBtn.style.display = 'block';
+                }
+                return;
+            }
+
+            // --- Физика кота ---
+            const prevY = cat.y;
+
+            cat.vy += GRAVITY;
+            cat.y += cat.vy;
+
+            if (cat.y >= GROUND_Y - CAT_HEIGHT) {
+                cat.y = GROUND_Y - CAT_HEIGHT;
+                cat.vy = 0;
+                cat.isJumping = false;
+                cat.jumpsUsed = 0;
+                cat.standingPlatform = null;
+            }
+
+            // --- Платформы: только мягкое приземление сверху ---
+            cat.standingPlatform = null;
+
+            for (const p of platforms) {
+                const catLeft = cat.x;
+                const catRight = cat.x + cat.width;
+                const catBottom = cat.y + cat.height;
+
+                const pLeft = p.x;
+                const pRight = p.x + p.width;
+                const pTop = p.y;
+
+                const horizontallyOverlapping = catRight > pLeft && catLeft < pRight;
+                if (!horizontallyOverlapping) continue;
+
+                if (cat.vy >= 0 && prevY + cat.height <= pTop + 12 && catBottom >= pTop) {
+                    cat.y = pTop - cat.height;
+                    cat.vy = 0;
+                    cat.isJumping = false;
+                    cat.jumpsUsed = 0;
+                    cat.standingPlatform = p;
+                }
+            }
+
+            if (cat.standingPlatform) {
+                const p = cat.standingPlatform;
+                const catCenterX = cat.x + cat.width / 2;
+                if (catCenterX < p.x - 5 || catCenterX > p.x + p.width + 5) {
+                    cat.standingPlatform = null;
+                    cat.isJumping = true;
+                }
+            }
+
+            // Частицы
+            for (let i = jumpParticles.length - 1; i >= 0; i--) {
+                const part = jumpParticles[i];
+                part.x += part.vx;
+                part.y += part.vy;
+                part.vy += 0.2;
+                part.life--;
+                if (part.life <= 0) {
+                    jumpParticles.splice(i, 1);
+                }
+            }
+
+            distance += 5;
+
+            // --- Ёлки с разными расстояниями ---
+            if (distance < FINISH_DISTANCE) {
+                treeTimer++;
+                const nextTreeInterval = 60 + Math.random() * 80;
+                if (treeTimer >= nextTreeInterval) {
+                    treeTimer = 0;
+                    const h = 55 + Math.random() * 35;
+                    trees.push({
+                        x: canvas.width,
+                        y: GROUND_Y - h,
+                        width: TREE_WIDTH,
+                        height: h,
+                        variant: Math.floor(Math.random() * 3)
+                    });
+                }
+            }
+
+            // --- Платформы ---
+            if (distance < FINISH_DISTANCE) {
+                platformTimer++;
+                if (platformTimer >= 150) {
+                    platformTimer = 0;
+                    const platformH = 120 + Math.random() * 160;
+                    const platformY = GROUND_Y - platformH;
+                    const platformW = 100 + Math.random() * 60;
+                    platforms.push({
+                        x: canvas.width,
+                        y: platformY,
+                        width: platformW,
+                        height: 18
+                    });
+                }
+            }
+
+            // Движение ёлок и коллизии
+            for (let i = trees.length - 1; i >= 0; i--) {
+                const t = trees[i];
+                t.x -= 5;
+
+                if (t.x + t.width < 0) {
+                    trees.splice(i, 1);
+                    continue;
+                }
+
+                const hitboxPadding = 8;
+                if (
+                    cat.x < t.x + t.width - hitboxPadding &&
+                    cat.x + cat.width > t.x + hitboxPadding &&
+                    cat.y < t.y + t.height &&
+                    cat.y + cat.height > t.y
+                ) {
+                    gameOver = true;
+                    restartBtn.style.display = 'block';
+                }
+            }
+
+            // Движение платформ
+            for (let i = platforms.length - 1; i >= 0; i--) {
+                const p = platforms[i];
+                p.x -= 5;
+
+                if (p.x + p.width < 0) {
+                    if (cat.standingPlatform === p) {
+                        cat.standingPlatform = null;
+                        cat.isJumping = true;
+                    }
+                    platforms.splice(i, 1);
+                }
+            }
+
+            // --- Печеньки ---
+            if (distance < FINISH_DISTANCE) {
+                cookieTimer++;
+                if (cookieTimer >= 120) {
+                    cookieTimer = 0;
+                    const cookieY = cookieHeights[cookieHeightIndex % cookieHeights.length];
+                    cookieHeightIndex++;
+                    cookies.push({
+                        x: canvas.width,
+                        y: cookieY,
+                        radius: 14,
+                        angle: 0,
+                        type: Math.floor(Math.random() * 3)
+                    });
+                }
+            }
+
+            for (let i = cookies.length - 1; i >= 0; i--) {
+                const cookie = cookies[i];
+                cookie.x -= 5;
+                cookie.angle += 0.04;
+
+                if (cookie.x + cookie.radius < 0) {
+                    cookies.splice(i, 1);
+                    continue;
+                }
+
+                const closestX = Math.max(cat.x, Math.min(cookie.x, cat.x + cat.width));
+                const closestY = Math.max(cat.y, Math.min(cookie.y, cat.y + cat.height));
+                const dx = cookie.x - closestX;
+                const dy = cookie.y - closestY;
+                if (dx * dx + dy * dy < cookie.radius * cookie.radius) {
+                    cookies.splice(i, 1);
+                    cookieCount++;
+                }
+            }
+
+            // --- Птички ---
+            if (distance < FINISH_DISTANCE) {
+                birdTimer++;
+                if (birdTimer >= 180) {
+                    birdTimer = 0;
+                    birds.push({
+                        x: canvas.width,
+                        y: 80 + Math.random() * 200,
+                        width: 40,
+                        height: 30,
+                        wingPhase: Math.random() * Math.PI * 2,
+                        speed: 3 + Math.random() * 2
+                    });
+                }
+            }
+
+            for (let i = birds.length - 1; i >= 0; i--) {
+                const bird = birds[i];
+                bird.x -= bird.speed;
+                bird.wingPhase += 0.2;
+
+                if (bird.x + bird.width < 0) {
+                    birds.splice(i, 1);
+                }
+            }
+
+            // --- НЛО ---
+            if (!ufo.active && distance > FINISH_DISTANCE - UFO_APPEAR_AT) {
+                ufo.active = true;
+            }
+
+            if (ufo.active && !ufo.reached) {
+                ufo.x -= UFO_SPEED;
+
+                if (ufo.x <= cat.x + cat.width) {
+                    ufo.reached = true;
+                    ufo.abducting = true;
+                    abductionPhase = 0;
+                }
+            }
+
+            if (frameCount % 30 === 0) {
+                score += 1;
+            }
+        }
+
+        // --- НЛО ---
+        function drawUFO() {
+            const x = ufo.x;
+            const y = ufo.y;
+            const w = ufo.width;
+            const h = ufo.height;
+
+            ctx.fillStyle = 'rgba(255, 0, 255, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y + h + 20, w / 2, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            let beamAlpha = 0.15 + Math.sin(frameCount * 0.1) * 0.1;
+            if (ufo.abducting) {
+                beamAlpha = 0.4 + Math.sin(frameCount * 0.3) * 0.2;
+            }
+            ctx.fillStyle = `rgba(0, 255, 255, ${beamAlpha})`;
+            ctx.beginPath();
+            ctx.moveTo(x + w / 2 - 15, y + h);
+            ctx.lineTo(x + w / 2 - 40, GROUND_Y);
+            ctx.lineTo(x + w / 2 + 40, GROUND_Y);
+            ctx.lineTo(x + w / 2 + 15, y + h);
+            ctx.closePath();
+            ctx.fill();
+
+            if (ufo.abducting) {
+                for (let i = 0; i < 3; i++) {
+                    const offset = Math.sin(frameCount * 0.2 + i) * 10;
+                    ctx.fillStyle = `rgba(0, 255, 255, ${0.15 + Math.sin(frameCount * 0.4 + i) * 0.1})`;
+                    ctx.beginPath();
+                    ctx.moveTo(x + w / 2 - 10 + offset, y + h);
+                    ctx.lineTo(x + w / 2 - 30 + offset * 2, GROUND_Y);
+                    ctx.lineTo(x + w / 2 + 30 + offset * 2, GROUND_Y);
+                    ctx.lineTo(x + w / 2 + 10 + offset, y + h);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
+            ctx.fillStyle = '#888';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#aaa';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y, w / 3, h / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(0, 255, 255, 0.6)';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y - 2, w / 4, h / 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const colors = ['#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#00ff88'];
+            for (let i = 0; i < 5; i++) {
+                const angle = (i / 5) * Math.PI * 2 + frameCount * 0.05;
+                const lx = x + w / 2 + Math.cos(angle) * (w / 2 - 5);
+                const ly = y + h / 2 + Math.sin(angle) * (h / 2 - 5);
+                const alpha = 0.5 + Math.sin(frameCount * 0.2 + i) * 0.5;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = colors[i];
+                ctx.shadowColor = colors[i];
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+        }
+
+        // --- Ёлка ---
+        function drawTree(tree) {
+            const x = tree.x;
+            const y = tree.y;
+            const w = tree.width;
+            const h = tree.height;
+
+            ctx.fillStyle = '#5c3a1e';
+            ctx.fillRect(x + w / 2 - 5, y + h - 12, 10, 14);
+
+            const layers = 3;
+            const layerHeight = h / (layers + 0.5);
+            for (let i = 0; i < layers; i++) {
+                const layerY = y + i * (layerHeight * 0.75);
+                const layerW = w * (1 - i * 0.18);
+                const layerH = layerHeight * 1.6;
+
+                ctx.fillStyle = 'rgba(0, 100, 0, 0.3)';
+                ctx.beginPath();
+                ctx.moveTo(x + w / 2, layerY + 4);
+                ctx.lineTo(x + (w - layerW) / 2 + layerW + 4, layerY + layerH + 4);
+                ctx.lineTo(x + (w - layerW) / 2 + 4, layerY + layerH + 4);
+                ctx.closePath();
+                ctx.fill();
+
+                const grad = ctx.createLinearGradient(x, layerY, x, layerY + layerH);
+                grad.addColorStop(0, '#2d8a3e');
+                grad.addColorStop(1, '#1a5c28');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(x + w / 2, layerY);
+                ctx.lineTo(x + (w - layerW) / 2 + layerW, layerY + layerH);
+                ctx.lineTo(x + (w - layerW) / 2, layerY + layerH);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(80, 200, 100, 0.25)';
+                ctx.beginPath();
+                ctx.moveTo(x + w / 2, layerY);
+                ctx.lineTo(x + w / 2 - layerW * 0.15, layerY + layerH);
+                ctx.lineTo(x + (w - layerW) / 2, layerY + layerH);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            const starX = x + w / 2;
+            const starY = y - 2;
+            drawStar(starX, starY, 5, 8, 4, '#ffd700');
+
+            ctx.shadowColor = '#ffd700';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+            ctx.beginPath();
+            ctx.arc(starX, starY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            const ornaments = [
+                [
+                    { dx: -8, dy: 0.5, color: '#ff3333' },
+                    { dx: 7, dy: 0.4, color: '#ffd700' },
+                    { dx: -5, dy: 0.72, color: '#ffd700' },
+                    { dx: 9, dy: 0.68, color: '#ff3333' },
+                    { dx: 0, dy: 0.85, color: '#ff6666' }
+                ],
+                [
+                    { dx: -9, dy: 0.45, color: '#3399ff' },
+                    { dx: 8, dy: 0.5, color: '#ccccff' },
+                    { dx: -6, dy: 0.7, color: '#ccccff' },
+                    { dx: 7, dy: 0.75, color: '#3399ff' },
+                    { dx: 0, dy: 0.88, color: '#66ccff' }
+                ],
+                [
+                    { dx: -7, dy: 0.5, color: '#ff3333' },
+                    { dx: 8, dy: 0.42, color: '#33cc33' },
+                    { dx: -9, dy: 0.72, color: '#ffff00' },
+                    { dx: 6, dy: 0.68, color: '#ff66cc' },
+                    { dx: 0, dy: 0.86, color: '#66ccff' }
+                ]
+            ];
+
+            const variant = ornaments[tree.variant % ornaments.length];
+            variant.forEach(orn => {
+                const ox = x + w / 2 + orn.dx;
+                const oy = y + h * orn.dy;
+
+                ctx.shadowColor = orn.color;
+                ctx.shadowBlur = 8;
+
+                ctx.fillStyle = orn.color;
+                ctx.beginPath();
+                ctx.arc(ox, oy, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.beginPath();
+                ctx.arc(ox - 1, oy - 1, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.shadowBlur = 0;
+        }
+
+        function drawStar(cx, cy, spikes, outerR, innerR, color) {
+            let rot = Math.PI / 2 * 3;
+            let step = Math.PI / spikes;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerR);
+            for (let i = 0; i < spikes; i++) {
+                let x = cx + Math.cos(rot) * outerR;
+                let y = cy + Math.sin(rot) * outerR;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * innerR;
+                y = cy + Math.sin(rot) * innerR;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerR);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // --- Платформа ---
+        function drawPlatform(p) {
+            const x = p.x;
+            const y = p.y;
+            const w = p.width;
+            const h = p.height;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(x + 3, y + h, w - 6, 4);
+
+            const grad = ctx.createLinearGradient(x, y, x, y + h);
+            grad.addColorStop(0, '#8b5a2b');
+            grad.addColorStop(1, '#5c3a1e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, w, h);
+
+            ctx.fillStyle = '#a07040';
+            ctx.fillRect(x, y, w, 3);
+
+            ctx.fillStyle = '#3d2510';
+            ctx.fillRect(x, y + h - 3, w, 3);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            for (let i = 0; i <= w; i += 8) {
+                const snowH = 2 + Math.sin(i * 0.5 + frameCount * 0.03) * 1.5;
+                ctx.lineTo(x + i, y + snowH);
+            }
+            ctx.lineTo(x + w, y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(61, 37, 16, 0.6)';
+            ctx.lineWidth = 1;
+            for (let i = 20; i < w; i += 25) {
+                ctx.beginPath();
+                ctx.moveTo(x + i, y + 3);
+                ctx.lineTo(x + i, y + h - 3);
+                ctx.stroke();
+            }
+        }
+
+        // --- Печенька ---
+        function drawCookie(cookie) {
+            const x = cookie.x;
+            const y = cookie.y;
+            const r = cookie.radius;
+
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.sin(cookie.angle) * 0.3);
+
+            ctx.shadowColor = '#ffcc00';
+            ctx.shadowBlur = 12;
+
+            ctx.fillStyle = '#c68642';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#8b5a2b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 220, 150, 0.3)';
+            ctx.beginPath();
+            ctx.arc(-r * 0.2, -r * 0.2, r * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = '#ffffff';
+
+            if (cookie.type === 0) {
+                ctx.fillStyle = '#ffffff';
+                drawStarShape(0, 0, 5, r * 0.6, r * 0.3);
+                ctx.fill();
+                ctx.fillStyle = '#ff6699';
+                for (let i = 0; i < 5; i++) {
+                    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (cookie.type === 1) {
+                ctx.fillStyle = '#2ecc40';
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.7);
+                ctx.lineTo(-r * 0.5, r * 0.1);
+                ctx.lineTo(-r * 0.2, r * 0.1);
+                ctx.lineTo(-r * 0.6, r * 0.6);
+                ctx.lineTo(r * 0.6, r * 0.6);
+                ctx.lineTo(r * 0.2, r * 0.1);
+                ctx.lineTo(r * 0.5, r * 0.1);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#8b5a2b';
+                ctx.fillRect(-r * 0.12, r * 0.5, r * 0.24, r * 0.3);
+                ctx.fillStyle = '#ff3333';
+                ctx.beginPath();
+                ctx.arc(0, -r * 0.3, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.arc(-r * 0.25, r * 0.1, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(r * 0.25, r * 0.1, 2, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.strokeStyle = '#66d9ff';
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75);
+                    ctx.stroke();
+                    const bx = Math.cos(a) * r * 0.45;
+                    const by = Math.sin(a) * r * 0.45;
+                    const perpA = a + Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by);
+                    ctx.lineTo(bx + Math.cos(perpA) * r * 0.2 + Math.cos(a) * r * 0.15,
+                               by + Math.sin(perpA) * r * 0.2 + Math.sin(a) * r * 0.15);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by);
+                    ctx.lineTo(bx - Math.cos(perpA) * r * 0.2 + Math.cos(a) * r * 0.15,
+                               by - Math.sin(perpA) * r * 0.2 + Math.sin(a) * r * 0.15);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawStarShape(cx, cy, spikes, outerR, innerR) {
+            let rot = Math.PI / 2 * 3;
+            let step = Math.PI / spikes;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerR);
+            for (let i = 0; i < spikes; i++) {
+                let x = cx + Math.cos(rot) * outerR;
+                let y = cy + Math.sin(rot) * outerR;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * innerR;
+                y = cy + Math.sin(rot) * innerR;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerR);
+            ctx.closePath();
+        }
+
+        // --- Птичка ---
+        function drawBird(bird) {
+            const x = bird.x;
+            const y = bird.y;
+            const w = bird.width;
+            const h = bird.height;
+            const wingFlap = Math.sin(bird.wingPhase) * 8;
+
+            ctx.save();
+            ctx.shadowColor = '#ffaa00';
+            ctx.shadowBlur = 8;
+
+            ctx.fillStyle = '#ff8c00';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y + h / 2, w / 2.5, h / 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffa500';
+            ctx.beginPath();
+            ctx.arc(x + w - 5, y + h / 2 - 2, 9, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffcc00';
+            ctx.beginPath();
+            ctx.moveTo(x + w + 2, y + h / 2 - 2);
+            ctx.lineTo(x + w + 12, y + h / 2 + 1);
+            ctx.lineTo(x + w + 2, y + h / 2 + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(x + w - 3, y + h / 2 - 4, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e67300';
+            ctx.beginPath();
+            ctx.moveTo(x + w / 2, y + h / 2);
+            ctx.quadraticCurveTo(x + w / 4, y + h / 2 - 15 - wingFlap, x - 2, y + h / 2 - 2);
+            ctx.quadraticCurveTo(x + w / 4, y + h / 2 - 5, x + w / 2, y + h / 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x + w / 2, y + h / 2);
+            ctx.quadraticCurveTo(x + w / 4, y + h / 2 + 15 + wingFlap, x - 2, y + h / 2 + 2);
+            ctx.quadraticCurveTo(x + w / 4, y + h / 2 + 5, x + w / 2, y + h / 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#cc5500';
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y + h / 2);
+            ctx.lineTo(x - 8, y + h / 2 - 5);
+            ctx.lineTo(x - 6, y + h / 2 + 3);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // --- Марсик ---
+        function drawCat(offsetX, offsetY, scale, rotation) {
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.rotate(rotation);
+            ctx.scale(scale, scale);
+
+            const cx = cat.x;
+            const cy = cat.y;
+            const cw = cat.width;
+            const ch = cat.height;
+
+            ctx.fillStyle = 'rgba(0, 255, 0, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(cx + cw / 2 + 5, cy + ch + 5, cw / 2, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const step = Math.sin(frameCount * 0.3) * 3;
+
+            ctx.fillStyle = '#1fa838';
+            ctx.fillRect(cx + 8, cy + ch - 5, 8, 12 + step);
+            ctx.fillRect(cx + 18, cy + ch - 5, 8, 12 - step);
+            ctx.fillRect(cx + cw - 25, cy + ch - 5, 8, 12 - step);
+            ctx.fillRect(cx + cw - 15, cy + ch - 5, 8, 12 + step);
+
+            ctx.fillStyle = '#2ecc40';
+            ctx.beginPath();
+            ctx.ellipse(cx + cw / 2, cy + ch / 2 + 2, cw / 2 - 5, ch / 2 - 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#1fa838';
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 3; i++) {
+                const sx = cx + 20 + i * 12;
+                ctx.beginPath();
+                ctx.moveTo(sx, cy + 8);
+                ctx.lineTo(sx + 4, cy + ch - 12);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#2ecc40';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx + 5, cy + ch / 2);
+            ctx.quadraticCurveTo(
+                cx - 20,
+                cy + ch / 2 - 15 + Math.sin(frameCount * 0.2) * 6,
+                cx - 15,
+                cy - 5
+            );
+            ctx.stroke();
+            ctx.fillStyle = '#00ff88';
+            ctx.beginPath();
+            ctx.arc(cx - 15, cy - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const headX = cx + cw - 5;
+            const headY = cy + 10;
+            ctx.fillStyle = '#4cd964';
+            ctx.beginPath();
+            ctx.ellipse(headX, headY + 8, 18, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2ecc40';
+            ctx.beginPath();
+            ctx.moveTo(headX - 8, headY - 4);
+            ctx.lineTo(headX - 14, headY - 22);
+            ctx.lineTo(headX + 2, headY - 6);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(headX + 6, headY - 4);
+            ctx.lineTo(headX + 12, headY - 22);
+            ctx.lineTo(headX + 18, headY - 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#00ff88';
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = '#00ff88';
+            ctx.beginPath();
+            ctx.moveTo(headX - 4, headY - 6);
+            ctx.lineTo(headX - 12, headY - 30);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(headX + 8, headY - 6);
+            ctx.lineTo(headX + 16, headY - 30);
+            ctx.stroke();
+            ctx.fillStyle = '#00ff88';
+            ctx.beginPath();
+            ctx.arc(headX - 12, headY - 30, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(headX + 16, headY - 30, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Колпак
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(headX + 2, headY - 12, 20, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f0f0f0';
+            for (let i = 0; i < 7; i++) {
+                const px = headX - 16 + i * 6;
+                ctx.beginPath();
+                ctx.arc(px, headY - 12 + Math.sin(i) * 1.5, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const hatTipX = headX + 4 + Math.sin(frameCount * 0.1) * 4;
+            const hatTipY = headY - 48;
+            ctx.fillStyle = '#e60000';
+            ctx.beginPath();
+            ctx.moveTo(headX - 16, headY - 14);
+            ctx.quadraticCurveTo(headX - 10, headY - 35, hatTipX, hatTipY);
+            ctx.quadraticCurveTo(headX + 16, headY - 35, headX + 20, headY - 14);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(150, 0, 0, 0.4)';
+            ctx.beginPath();
+            ctx.moveTo(headX + 2, headY - 14);
+            ctx.quadraticCurveTo(headX + 10, headY - 35, hatTipX, hatTipY);
+            ctx.quadraticCurveTo(headX + 14, headY - 30, headX + 20, headY - 14);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(headX - 12, headY - 20);
+            ctx.quadraticCurveTo(headX + 2, headY - 24, headX + 15, headY - 19);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(hatTipX, hatTipY, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f0f0f0';
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.arc(hatTipX + Math.cos(a) * 4, hatTipY + Math.sin(a) * 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            // Глаза
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#00ff88';
+            ctx.fillStyle = '#00ff88';
+            ctx.beginPath();
+            ctx.ellipse(headX - 4, headY + 5, 6, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(headX + 10, headY + 5, 6, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.ellipse(headX - 4, headY + 5, 2, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(headX + 10, headY + 5, 2, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff69b4';
+            ctx.beginPath();
+            ctx.arc(headX + 20, headY + 12, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(headX + 20, headY + 12);
+            ctx.lineTo(headX + 32, headY + 8);
+            ctx.moveTo(headX + 20, headY + 13);
+            ctx.lineTo(headX + 32, headY + 15);
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+            ctx.restore();
+        }
+
+        // --- HUD ---
+        function drawHUD() {
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            roundRect(15, 15, 130, 42, 21);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 6;
+            ctx.fillText('⭐', 28, 37);
+            ctx.fillStyle = '#00ff88';
+            ctx.fillText(score, 55, 37);
+            ctx.restore();
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.strokeStyle = 'rgba(255, 200, 0, 0.6)';
+            ctx.lineWidth = 2;
+            roundRect(canvas.width - 145, 15, 130, 42, 21);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#ffcc00';
+            ctx.shadowBlur = 6;
+            ctx.fillText('🍪', canvas.width - 132, 37);
+            ctx.fillStyle = '#ffd700';
+            ctx.fillText(cookieCount, canvas.width - 105, 37);
+            ctx.restore();
+        }
+
+        function roundRect(x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        // --- Отрисовка ---
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Звёзды
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 70; i++) {
+                const x = (i * 37 + frameCount * 0.2) % canvas.width;
+                const y = (i * 23) % (GROUND_Y - 60);
+                const size = (i % 3) + 0.5;
+                ctx.globalAlpha = 0.5 + Math.sin(frameCount * 0.05 + i) * 0.3;
+                ctx.fillRect(x, y, size, size);
+            }
+            ctx.globalAlpha = 1;
+
+            // Земля
+            ctx.fillStyle = '#2a2a4a';
+            ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+            ctx.strokeStyle = '#00ffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y);
+            ctx.lineTo(canvas.width, GROUND_Y);
+            ctx.stroke();
+
+            birds.forEach(bird => drawBird(bird));
+            platforms.forEach(p => drawPlatform(p));
+            trees.forEach(tree => drawTree(tree));
+            cookies.forEach(cookie => drawCookie(cookie));
+
+            if (ufo.active) {
+                drawUFO();
+            }
+
+            if (ufo.abducting) {
+                drawCat(catAbductX - cat.x - cat.width / 2, catAbductY - cat.y - cat.height / 2, catAbductScale, catAbductRotation);
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2 + frameCount * 0.2;
+                    const dist = 20 + abductionPhase * 0.5;
+                    const px = catAbductX + Math.cos(angle) * dist;
+                    const py = catAbductY + Math.sin(angle) * dist;
+                    ctx.fillStyle = `rgba(0, 255, 255, ${0.6 - abductionPhase * 0.005})`;
+                    ctx.shadowColor = '#00ffff';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+            } else {
+                drawCat(0, 0, 1, 0);
+            }
+
+            // Частицы прыжков
+            for (const part of jumpParticles) {
+                const alpha = part.life / part.maxLife;
+                ctx.fillStyle = `rgba(0, 255, 255, ${alpha * 0.8})`;
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 6;
+                ctx.beginPath();
+                ctx.arc(part.x, part.y, part.size * alpha, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            // Индикатор двойного прыжка
+            if (!ufo.abducting && cat.jumpsUsed === 1) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(0, 255, 255, 0.8)';
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 10;
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('⬆ ДВОЙНОЙ!', canvas.width / 2, GROUND_Y - 60);
+                ctx.restore();
+            }
+
+            drawHUD();
+
+            // Проигрыш
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ff00ff';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 20;
+                ctx.fillText('МАРСИК ПОЙМАН', canvas.width / 2, canvas.height / 2 - 20);
+                ctx.font = '22px Arial';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, canvas.width / 2, canvas.height / 2 + 30);
+                ctx.shadowBlur = 0;
+            }
+
+            // Победа
+            if (gameWon && abductionPhase >= 100) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                for (let i = 0; i < 50; i++) {
+                    const confX = (i * 97 + frameCount * 1.5) % canvas.width;
+                    const confY = (i * 53 + frameCount * 2.5) % canvas.height;
+                    const confSize = 4 + (i % 3) * 2;
+                    const colors = ['#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#00ff88', '#ffd700'];
+                    ctx.fillStyle = colors[i % colors.length];
+                    ctx.globalAlpha = 0.7;
+                    ctx.fillRect(confX, confY, confSize, confSize);
+                }
+                ctx.globalAlpha = 1;
+
+                ctx.fillStyle = '#00ff88';
+                ctx.font = 'bold 44px Arial';
+                ctx.textAlign = 'center';
+                ctx.shadowColor = '#00ffff';
+                ctx.shadowBlur = 25;
+                ctx.fillText('МАРСИК УСПЕЛ', canvas.width / 2, canvas.height / 2 - 70);
+                ctx.fillText('К НОВОМУ ГОДУ!', canvas.width / 2, canvas.height / 2 - 20);
+
+                ctx.font = 'bold 22px Arial';
+                ctx.fillStyle = '#00ffff';
+                ctx.fillText('🎄 НЛО забирает Марсика 🚀', canvas.width / 2, canvas.height / 2 + 30);
+                ctx.font = '22px Arial';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, canvas.width / 2, canvas.height / 2 + 70);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function gameLoop() {
+            if (gameStarted && !gameOver) update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Инициализация (без автозапуска игры — ждём кнопку)
+        resetGame();
+        resizeCanvas();
+        setTimeout(resizeCanvas, 50);
+        setTimeout(resizeCanvas, 300);
+        gameLoop();
+    </script>
+</body>
+</html>

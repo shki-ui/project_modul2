@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎄 Новогодний пазл — Сложный</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-drag: none; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0a2f1f 0%, #1a4a2e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', 'Arial', sans-serif;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            background: #fef7e9;
+            background-image: radial-gradient(circle at 20% 30%, rgba(255, 240, 200, 0.6) 0%, transparent 30%),
+                              radial-gradient(circle at 90% 70%, rgba(200, 230, 200, 0.5) 0%, transparent 40%);
+            border-radius: 60px 60px 40px 40px;
+            padding: 24px 20px 30px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.6), 0 0 0 2px #b88a5b, 0 0 0 6px #6b3e1c;
+            max-width: 750px;
+            width: 100%;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 2rem;
+            text-align: center;
+            color: #d42b1a;
+            text-shadow: 2px 2px 0 #f7d44a, 4px 4px 0 rgba(0,0,0,0.2);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #e6d6b8;
+            padding: 8px 22px;
+            border-radius: 50px;
+            margin: 6px 0 14px;
+            border: 1px solid #c0a070;
+            box-shadow: inset 0 2px 5px rgba(90, 60, 20, 0.3);
+            color: #2c1c0a;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .stats span {
+            background: #fef7e9;
+            padding: 5px 16px;
+            border-radius: 40px;
+            box-shadow: inset 0 1px 4px #b09060;
+        }
+
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 500px;
+            margin: 0 auto;
+            background: #b88a5b;
+            border-radius: 28px;
+            padding: 10px;
+            box-shadow: inset 0 0 0 5px #9b6e3e, 0 12px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .board {
+            display: grid;
+            gap: 4px;
+            width: 100%;
+            height: 100%;
+            border-radius: 18px;
+            overflow: hidden;
+            background: #684a2c;
+            box-shadow: inset 0 0 15px #2d1a0a;
+        }
+
+        .tile {
+            background-repeat: no-repeat;
+            border-radius: 12px;
+            cursor: grab;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 200, 0.5), 0 3px 6px rgba(0, 0, 0, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s, filter 0.15s;
+            position: relative;
+            background-color: #a57b4b;
+            border: 1px solid #e9d6b0;
+            touch-action: none;
+        }
+
+        .tile:hover {
+            filter: brightness(1.15);
+            box-shadow: 0 0 0 3px #ffd966, 0 6px 12px rgba(0, 0, 0, 0.6);
+            transform: scale(1.02);
+            z-index: 5;
+        }
+
+        .tile:active { cursor: grabbing; }
+
+        .tile.dragging {
+            cursor: grabbing;
+            filter: brightness(1.25) drop-shadow(0 0 14px gold);
+            z-index: 10000;
+            box-shadow: 0 0 0 3px #ffd966, 0 12px 24px black;
+            transform: scale(1.04);
+            opacity: 0.92;
+            transition: none;
+        }
+
+        .tile.just-moved { animation: pop 0.22s ease; }
+
+        @keyframes pop {
+            0% { transform: scale(0.82); }
+            70% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .snowflake {
+            position: fixed;
+            top: -10px;
+            color: white;
+            font-size: 1.5rem;
+            opacity: 0.7;
+            pointer-events: none;
+            animation: fall linear infinite;
+            z-index: 999;
+            text-shadow: 0 0 8px #aaddff;
+        }
+
+        @keyframes fall { to { transform: translateY(105vh); } }
+
+        .win-message {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #f7d44a;
+            text-shadow: 2px 2px 0 #a03d1a, 4px 4px 0 #1e3d1e;
+            min-height: 3rem;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+
+        .btn-reset {
+            background: #b33e1a;
+            border: none;
+            border-radius: 40px;
+            padding: 12px 32px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fff3d1;
+            box-shadow: 0 6px 0 #5e2a12, 0 8px 16px black;
+            cursor: pointer;
+            transition: 0.07s;
+            display: block;
+            margin: 12px auto 0;
+            border: 1px solid #e9955e;
+        }
+
+        .btn-reset:active { transform: translateY(5px); box-shadow: 0 1px 0 #5e2a12; }
+        .btn-reset:hover { background: #cc4f26; }
+
+        footer { margin-top: 8px; font-size: 1rem; color: #b8a88a; text-align: center; }
+
+        @media (max-width: 450px) {
+            .game-container { padding: 16px 12px; }
+            h1 { font-size: 1.5rem; }
+            .stats { font-size: 1rem; padding: 6px 12px; }
+            .win-message { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎄 Новогодний пазл 🎅</h1>
+
+        <div class="stats">
+            <span>🧩 Ходы: <span id="moveCounter">0</span></span>
+        </div>
+
+        <div class="board-wrapper">
+            <div class="board" id="puzzleBoard"></div>
+        </div>
+
+        <div class="win-message" id="winMessage"></div>
+
+        <button class="btn-reset" id="resetBtn">🔄 Перемешать заново</button>
+        <footer>❄️ Перетаскивай фрагменты мышкой на пустую клетку (или просто кликни) ❄️</footer>
+    </div>
+
+    <script>
+        (function(){
+            // ============================================================
+            // ВАША КАРТИНКА!
+            // Положите файл christmas.jpg рядом с этим HTML-файлом.
+            // Если хотите использовать картинку по ссылке — впишите URL ниже.
+            // ============================================================
+            const CUSTOM_IMAGE_URL = '1.jpeg'; 
+            // Например: 'https://example.com/christmas.jpg'
+
+            // Запасная картинка (если ваша не загрузится)
+            function createFallbackImage() {
+                const svg = `
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+                        <rect width="600" height="600" fill="#0a1a2a" />
+                        <circle cx="500" cy="80" r="45" fill="#fff9c4" opacity="0.8"/>
+                        <polygon points="300,80 180,280 420,280" fill="#2e7d32" stroke="#1b4a1b" stroke-width="4"/>
+                        <polygon points="300,160 200,340 400,340" fill="#2e7d32" stroke="#1b4a1b" stroke-width="4"/>
+                        <polygon points="300,240 220,400 380,400" fill="#2e7d32" stroke="#1b4a1b" stroke-width="4"/>
+                        <rect x="280" y="400" width="40" height="80" fill="#6b3e1c" rx="10"/>
+                        <polygon points="300,40 310,70 340,70 315,88 325,120 300,100 275,120 285,88 260,70 290,70" fill="#f7d44a"/>
+                        <circle cx="260" cy="230" r="16" fill="#d42b1a"/>
+                        <circle cx="340" cy="250" r="14" fill="#f7d44a"/>
+                        <circle cx="300" cy="300" r="18" fill="#d42b1a"/>
+                        <ellipse cx="300" cy="560" rx="280" ry="40" fill="#e6f2ff" opacity="0.6"/>
+                    </svg>
+                `;
+                return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+            }
+
+            let IMAGE_URL = CUSTOM_IMAGE_URL;
+
+            // Проверяем, загружается ли ваша картинка. Если нет — берём запасную.
+            const imgTest = new Image();
+            imgTest.onerror = () => { IMAGE_URL = createFallbackImage(); };
+            imgTest.src = CUSTOM_IMAGE_URL;
+
+            // ============================================================
+            // ЕДИНСТВЕННЫЙ СЛОЖНЫЙ УРОВЕНЬ: 3x3, все 9 ячеек заполнены
+            // ============================================================
+            const SIZE = 3;                 // 3x3 = 9 ячеек
+            const TOTAL_TILES = SIZE * SIZE; // 9
+
+            let board = [];          // массив чисел 0..8 (все заполнены)
+            let moveCount = 0;
+            let winFlag = false;
+
+            // Перетаскивание
+            let isDragging = false;
+            let dragStartIndex = -1;
+            let dragEl = null;
+            let ghostEl = null;
+            let dragOffsetX = 0;
+            let dragOffsetY = 0;
+
+            const boardEl = document.getElementById('puzzleBoard');
+            const moveCounterEl = document.getElementById('moveCounter');
+            const winMessageEl = document.getElementById('winMessage');
+            const resetBtn = document.getElementById('resetBtn');
+
+            // --- утилиты ---
+            function shuffleArray(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            // Проверка, что пазл решён: board[i] === i для всех i (0..8)
+            function isSolved() {
+                for (let i = 0; i < TOTAL_TILES; i++) {
+                    if (board[i] !== i) return false;
+                }
+                return true;
+            }
+
+            // Проверка, можно ли переставить две соседние плитки (перестановка)
+            function canSwap(i, j) {
+                const ri = Math.floor(i / SIZE), ci = i % SIZE;
+                const rj = Math.floor(j / SIZE), cj = j % SIZE;
+                return (Math.abs(ri - rj) + Math.abs(ci - cj)) === 1;
+            }
+
+            // Перемешивание: случайные перестановки соседних плиток
+            function shuffleBoard() {
+                // Начинаем с решённого состояния
+                board = [];
+                for (let i = 0; i < TOTAL_TILES; i++) board.push(i);
+
+                // Делаем много случайных ходов (перестановок соседних)
+                const NUM_SHUFFLE_MOVES = 80;
+                for (let m = 0; m < NUM_SHUFFLE_MOVES; m++) {
+                    // Собираем все возможные пары соседних индексов
+                    const pairs = [];
+                    for (let i = 0; i < TOTAL_TILES; i++) {
+                        if (i % SIZE < SIZE - 1) pairs.push([i, i + 1]);          // вправо
+                        if (Math.floor(i / SIZE) < SIZE - 1) pairs.push([i, i + SIZE]); // вниз
+                    }
+                    const [a, b] = pairs[Math.floor(Math.random() * pairs.length)];
+                    [board[a], board[b]] = [board[b], board[a]];
+                }
+
+                // Гарантируем, что пазл не решён
+                if (isSolved()) {
+                    // Меняем две соседние плитки
+                    [board[0], board[1]] = [board[1], board[0]];
+                }
+            }
+
+            // --- отрисовка ---
+            function renderBoard() {
+                boardEl.style.gridTemplateColumns = `repeat(${SIZE}, 1fr)`;
+                boardEl.innerHTML = '';
+                const bgSizePercent = SIZE * 100;
+
+                for (let i = 0; i < TOTAL_TILES; i++) {
+                    const tileValue = board[i]; // 0..8
+                    const tileDiv = document.createElement('div');
+                    tileDiv.className = 'tile';
+                    tileDiv.dataset.index = i;
+
+                    const row = Math.floor(tileValue / SIZE);
+                    const col = tileValue % SIZE;
+                    const posX = (col / (SIZE - 1)) * 100;
+                    const posY = (row / (SIZE - 1)) * 100;
+
+                    tileDiv.style.backgroundImage = `url('${IMAGE_URL}')`;
+                    tileDiv.style.backgroundSize = `${bgSizePercent}% ${bgSizePercent}%`;
+                    tileDiv.style.backgroundPosition = `${posX}% ${posY}%`;
+
+                    boardEl.appendChild(tileDiv);
+                }
+                updateStatsAndWin();
+            }
+
+            // Меняем местами две соседние плитки
+            function swapTiles(i, j) {
+                if (!canSwap(i, j)) return false;
+                [board[i], board[j]] = [board[j], board[i]];
+                moveCount++;
+                renderBoard();
+
+                // Анимация для двух плиток
+                [i, j].forEach(idx => {
+                    const el = boardEl.querySelector(`.tile[data-index="${idx}"]`);
+                    if (el) {
+                        el.classList.add('just-moved');
+                        setTimeout(() => el.classList.remove('just-moved'), 240);
+                    }
+                });
+                return true;
+            }
+
+            function updateStatsAndWin() {
+                moveCounterEl.textContent = moveCount;
+                if (isSolved()) {
+                    winMessageEl.textContent = '🎉 Победа! Ты собрал пазл! 🎉';
+                    winFlag = true;
+                } else {
+                    winMessageEl.textContent = '';
+                    winFlag = false;
+                }
+            }
+
+            function resetGame() {
+                cancelDrag();
+                moveCount = 0;
+                winFlag = false;
+                shuffleBoard();
+                renderBoard();
+                winMessageEl.textContent = '';
+            }
+
+            // --- перетаскивание ---
+            function getEventPoint(e) {
+                if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            function startDrag(e, tileEl) {
+                if (winFlag || isDragging) return;
+                const idx = parseInt(tileEl.dataset.index);
+                if (isNaN(idx)) return;
+
+                e.preventDefault();
+
+                isDragging = true;
+                dragStartIndex = idx;
+                dragEl = tileEl;
+
+                const pt = getEventPoint(e);
+                const originalRect = tileEl.getBoundingClientRect();
+                dragOffsetX = pt.x - originalRect.left;
+                dragOffsetY = pt.y - originalRect.top;
+
+                ghostEl = tileEl.cloneNode(true);
+                ghostEl.classList.add('dragging');
+                ghostEl.style.position = 'fixed';
+                ghostEl.style.left = originalRect.left + 'px';
+                ghostEl.style.top = originalRect.top + 'px';
+                ghostEl.style.width = originalRect.width + 'px';
+                ghostEl.style.height = originalRect.height + 'px';
+                ghostEl.style.margin = '0';
+                ghostEl.style.pointerEvents = 'none';
+                ghostEl.style.zIndex = '10000';
+                document.body.appendChild(ghostEl);
+
+                tileEl.style.opacity = '0.25';
+            }
+
+            function moveDrag(e) {
+                if (!isDragging || !ghostEl) return;
+                e.preventDefault();
+                const pt = getEventPoint(e);
+                ghostEl.style.left = (pt.x - dragOffsetX) + 'px';
+                ghostEl.style.top = (pt.y - dragOffsetY) + 'px';
+            }
+
+            function endDrag(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+
+                const pt = getEventPoint(e);
+                const elUnder = document.elementFromPoint(pt.x, pt.y);
+                let dropped = false;
+
+                if (elUnder) {
+                    const targetTile = elUnder.closest ? elUnder.closest('.tile') : null;
+                    if (targetTile) {
+                        const targetIdx = parseInt(targetTile.dataset.index);
+                        if (!isNaN(targetIdx) && targetIdx !== dragStartIndex) {
+                            // Пробуем поменять местами
+                            if (swapTiles(dragStartIndex, targetIdx)) {
+                                dropped = true;
+                            }
+                        }
+                    }
+                }
+
+                cancelDrag();
+
+                if (!dropped && dragEl) {
+                    dragEl.style.opacity = '';
+                }
+            }
+
+            function cancelDrag() {
+                if (ghostEl && ghostEl.parentNode) {
+                    ghostEl.parentNode.removeChild(ghostEl);
+                }
+                ghostEl = null;
+
+                if (dragEl) {
+                    dragEl.style.opacity = '';
+                    dragEl.classList.remove('dragging');
+                }
+                dragEl = null;
+
+                isDragging = false;
+                dragStartIndex = -1;
+            }
+
+            // Обработчики мыши
+            boardEl.addEventListener('mousedown', (e) => {
+                const tile = e.target.closest('.tile');
+                if (!tile) return;
+                startDrag(e, tile);
+            });
+
+            document.addEventListener('mousemove', moveDrag);
+            document.addEventListener('mouseup', endDrag);
+
+            // Обработчики touch
+            boardEl.addEventListener('touchstart', (e) => {
+                const tile = e.target.closest('.tile');
+                if (!tile) return;
+                startDrag(e, tile);
+            }, { passive: false });
+
+            document.addEventListener('touchmove', moveDrag, { passive: false });
+            document.addEventListener('touchend', endDrag);
+            document.addEventListener('touchcancel', endDrag);
+
+            // Альтернатива: клик по плитке — меняем местами с пустой (если бы она была), 
+            // но у нас все заполнены, поэтому клик ничего не делает (только перетаскивание).
+            // Оставим обработчик клика для возможного будущего, но он не нужен.
+            // Убираем, чтобы не мешал.
+
+            // Инициализация
+            function init() {
+                resetGame();
+
+                resetBtn.addEventListener('click', () => resetGame());
+
+                // Снежинки
+                for (let i = 0; i < 25; i++) {
+                    const snow = document.createElement('div');
+                    snow.className = 'snowflake';
+                    snow.textContent = '❄️';
+                    snow.style.left = Math.random() * 100 + '%';
+                    snow.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                    snow.style.animationDelay = Math.random() * 5 + 's';
+                    snow.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                    snow.style.opacity = Math.random() * 0.5 + 0.3;
+                    document.body.appendChild(snow);
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

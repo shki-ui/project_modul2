@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1428">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Новогодний кроссворд</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    color: #eaf2ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px 20px;
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    position: relative;
+    overflow-x: hidden;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(120,180,255,.18), transparent 45%),
+      radial-gradient(circle at 85% 15%, rgba(255,150,200,.15), transparent 45%),
+      radial-gradient(circle at 50% 100%, rgba(80,200,160,.12), transparent 55%),
+      linear-gradient(180deg, #0a1428 0%, #0d1a33 40%, #07101f 100%);
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 50% -10%, rgba(200,230,255,.18), transparent 55%);
+    pointer-events: none; z-index: 0;
+  }
+
+  .garland {
+    position: fixed; top: 0; left: 0; right: 0; height: 40px;
+    pointer-events: none; z-index: 2; overflow: hidden;
+  }
+  .garland::before {
+    content: "";
+    position: absolute; top: 6px; left: -5%; right: -5%; height: 18px;
+    border-bottom: 2px solid rgba(255,255,255,.18);
+    border-radius: 50%;
+  }
+  .bulb {
+    position: absolute;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ffd36b;
+    box-shadow: 0 0 8px 2px rgba(255,211,107,.85);
+    animation: twinkle 1.6s infinite alternate ease-in-out;
+  }
+  .bulb:nth-child(5n+1) { background:#ff6b6b; box-shadow:0 0 8px 2px rgba(255,107,107,.85); }
+  .bulb:nth-child(5n+2) { background:#8af0ff; box-shadow:0 0 8px 2px rgba(138,240,255,.85); }
+  .bulb:nth-child(5n+3) { background:#9bff8a; box-shadow:0 0 8px 2px rgba(155,255,138,.85); }
+  .bulb:nth-child(5n+4) { background:#ffa4e0; box-shadow:0 0 8px 2px rgba(255,164,224,.85); }
+  .bulb:nth-child(5n+5) { background:#ffe36b; box-shadow:0 0 8px 2px rgba(255,227,107,.85); }
+  @keyframes twinkle {
+    from { opacity: .55; transform: scale(.85); }
+    to   { opacity: 1;   transform: scale(1.1); }
+  }
+
+  h1 {
+    font-size: clamp(1.1em, 5vw, 2em);
+    margin: 30px 0 4px;
+    background: linear-gradient(90deg, #ffd36b, #ff8a8a, #8af0ff, #ffd36b);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-align: center;
+    filter: drop-shadow(0 0 12px rgba(255,200,80,.55));
+    animation: shine 6s linear infinite;
+    position: relative; z-index: 3;
+    padding: 0 6px;
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+
+  .subtitle {
+    color: #9fb6d8;
+    margin-bottom: 10px;
+    text-align: center;
+    position: relative; z-index: 3;
+    font-size: clamp(.75em, 3.2vw, .95em);
+    padding: 0 8px;
+    max-width: 92vw;
+  }
+
+  .snow { position: fixed; top: -10px; color: #fff; pointer-events: none; animation: fall linear infinite; opacity: .7; z-index: 1; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+  .game {
+    position: relative; z-index: 3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 1000px;
+    margin-bottom: 10px;
+  }
+
+  /* Сетка адаптируется под ширину экрана */
+  .grid {
+    display: grid;
+    --cell: min(44px, calc((100vw - 24px) / 15)); /* Учитываем отступы */
+    grid-template-columns: repeat(15, var(--cell));
+    grid-template-rows: repeat(14, var(--cell));
+    gap: 1px;
+    padding: 6px;
+    border-radius: 12px;
+    background:
+      repeating-linear-gradient(45deg, rgba(255,211,107,.06) 0 10px, transparent 10px 20px),
+      linear-gradient(145deg, #1c3358, #102343);
+    border: 2px solid rgba(255,211,107,.45);
+    box-shadow:
+      0 0 0 2px rgba(255,255,255,.04),
+      0 8px 30px rgba(0,0,0,.55),
+      0 0 35px rgba(120,180,255,.35),
+      inset 0 0 20px rgba(255,255,255,.05);
+    position: relative;
+    max-width: 100%;
+  }
+  .grid::before, .grid::after {
+    content: "";
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+  .grid::before {
+    width: calc(100% - 6px); height: 6px;
+    background: linear-gradient(90deg, transparent, rgba(255,211,107,.16), transparent);
+  }
+  .grid::after {
+    height: calc(100% - 6px); width: 6px;
+    background: linear-gradient(180deg, transparent, rgba(255,211,107,.16), transparent);
+  }
+
+  .cell {
+    width: var(--cell); height: var(--cell);
+    border-radius: 4px;
+    background: transparent;
+    position: relative;
+  }
+
+  .cell.has-num {
+    background: #ffd36b;
+    box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.4);
+  }
+
+  .cell .num {
+    position: absolute;
+    top: 1px; left: 2px;
+    font-size: clamp(0.45em, 2.2vw, 0.65em);
+    font-weight: 900;
+    color: #4a3600;
+    pointer-events: none;
+    z-index: 5;
+    line-height: 1;
+  }
+
+  .cell input {
+    width: 100%; height: 100%;
+    border: 1px solid rgba(140,190,255,.35);
+    border-radius: 4px;
+    text-align: center;
+    font-size: clamp(.85em, 3.5vw, 1.1em);
+    font-weight: 800;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #1b2f52, #12203a);
+    color: #eaf2ff;
+    outline: none;
+    caret-color: #ffd36b;
+    padding: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: background .25s, color .25s, box-shadow .25s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.35);
+    /* Увеличиваем область нажатия, чтобы по клетке было легко попасть пальцем */
+    touch-action: manipulation;
+  }
+  .cell.has-num input {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: #2a1a00;
+  }
+  .cell.has-num input:focus {
+    background: rgba(255,255,255,0.3);
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .cell input:focus {
+    box-shadow:
+      0 0 0 2px #ffd36b,
+      0 0 14px rgba(255,211,107,.75),
+      inset 0 0 8px rgba(255,211,107,.25);
+  }
+
+  .cell.selected input { background: linear-gradient(180deg, #24426e, #1a3157); }
+  .cell.selected.has-num input { background: rgba(255,211,107,0.6); }
+
+  .cell.correct input {
+    background: linear-gradient(180deg, #2aa85e, #167a41) !important;
+    color: #eafff1 !important;
+    border-color: #7dffb0 !important;
+    box-shadow: 0 0 16px rgba(76,224,138,.8), inset 0 1px 0 rgba(255,255,255,.25) !important;
+    caret-color: transparent;
+  }
+
+  .cell.wrong input {
+    background: linear-gradient(180deg, #c22c3e, #8a1f2b) !important;
+    color: #ffe3e6 !important;
+    border-color: #ff8f8f !important;
+    box-shadow: 0 0 14px rgba(255,80,80,.7) !important;
+    animation: shake .35s;
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  .progress {
+    margin-top: 10px;
+    font-size: clamp(.8em, 3vw, .95em);
+    color: #9fb6d8;
+    text-align: center;
+    position: relative; z-index: 3;
+  }
+  .win {
+    margin-top: 8px; text-align: center;
+    color: #ffd36b;
+    font-size: clamp(.9em, 3.8vw, 1.1em);
+    font-weight: 800;
+    display: none;
+    text-shadow: 0 0 16px rgba(255,211,107,.8);
+    animation: pulse 1.2s infinite alternate;
+    position: relative; z-index: 3;
+  }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+  .tree {
+    position: fixed; bottom: 0;
+    font-size: clamp(40px, 12vw, 80px);
+    line-height: 1; opacity: .15;
+    pointer-events: none; z-index: 0;
+    filter: drop-shadow(0 0 20px rgba(120,255,180,.35));
+    animation: sway 5s ease-in-out infinite alternate;
+  }
+  .tree.left  { left: 2px; }
+  .tree.right { right: 2px; animation-delay: -2.5s; }
+  @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+  .clue-toast {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -140%);
+    z-index: 50;
+    width: min(560px, 92vw);
+    margin-top: max(10px, env(safe-area-inset-top));
+    background:
+      radial-gradient(circle at 100% 0%, rgba(255,211,107,.18), transparent 60%),
+      linear-gradient(160deg, rgba(30,54,92,.98), rgba(16,32,60,.98));
+    border: 2px solid rgba(255,211,107,.6);
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow:
+      0 18px 40px rgba(0,0,0,.6),
+      0 0 40px rgba(255,211,107,.35),
+      inset 0 1px 0 rgba(255,255,255,.08);
+    color: #eaf2ff;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.2), opacity .3s;
+  }
+  .clue-toast.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .clue-toast .ct-head {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 6px;
+    font-size: clamp(.75em, 3vw, .85em);
+    color: #8af0ff;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .clue-toast .ct-head .ct-num {
+    background: rgba(255,211,107,.15);
+    color: #ffd36b;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,211,107,.4);
+  }
+  .clue-toast .ct-head .ct-dir {
+    background: rgba(138,240,255,.15);
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(138,240,255,.35);
+  }
+  .clue-toast .ct-head .ct-len {
+    margin-left: auto;
+    background: rgba(255,211,107,.15);
+    color: #ffd36b;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,211,107,.4);
+    text-transform: none;
+  }
+  .clue-toast .ct-text {
+    font-size: clamp(.95em, 3.8vw, 1.1em);
+    line-height: 1.45;
+    font-weight: 600;
+    color: #f4f9ff;
+  }
+  .clue-toast .ct-close {
+    position: absolute;
+    top: 6px; right: 8px;
+    background: transparent;
+    border: none;
+    color: #9fb6d8;
+    font-size: 1.2em;
+    line-height: 1;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 8px;
+    transition: background .2s, color .2s;
+  }
+  .clue-toast .ct-close:hover { background: rgba(255,255,255,.08); color: #fff; }
+
+  /* Специфичные настройки для телефонов */
+  @media (max-width: 480px) {
+    .grid {
+      /* Уменьшаем отступы, чтобы сетка помещалась по ширине экрана */
+      --cell: min(40px, calc((100vw - 16px) / 15));
+      padding: 4px;
+      gap: 1px;
+    }
+    .cell, .cell input {
+      border-radius: 3px;
+    }
+    .clue-toast {
+      padding: 10px 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .snow, .garland .bulb, .tree, h1 { animation: none !important; }
+    .clue-toast { transition: opacity .2s; }
+  }
+</style>
+</head>
+<body>
+
+<div class="garland" id="garland"></div>
+<div class="tree left">🎄</div>
+<div class="tree right">🎄</div>
+
+<div class="clue-toast" id="clueToast" role="status" aria-live="polite">
+  <button class="ct-close" id="ctClose" type="button" aria-label="Закрыть">✕</button>
+  <div class="ct-head">
+    <span class="ct-num" id="ctNum">1</span>
+    <span class="ct-dir" id="ctDir">➡️ По горизонтали</span>
+    <span class="ct-len" id="ctLen">4 буквы</span>
+  </div>
+  <div class="ct-text" id="ctText">Вопрос появится здесь</div>
+</div>
+
+<h1>✨ Новогодний кроссворд ✨</h1>
+<div class="subtitle">Нажми на клетку — вопрос появится сверху. Слово проверяется само.</div>
+
+<div class="game">
+  <div class="grid" id="grid"></div>
+</div>
+
+<div class="progress" id="progress">Отгадано: 0 из 10</div>
+<div class="win" id="win">🎉 Поздравляем! Кроссворд разгадан! 🎉</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var toastEl = null, currentToastWordId = null;
+
+  function showClueToast(w) {
+    if (!toastEl || !w) return;
+    if (currentToastWordId === w.id && toastEl.classList.contains('show')) return;
+    currentToastWordId = w.id;
+
+    document.getElementById('ctNum').textContent = w.num;
+    document.getElementById('ctDir').textContent = w.dir === 'h' ? '➡️ По горизонтали' : '⬇️ По вертикали';
+    document.getElementById('ctLen').textContent = w.answer.length + ' ' + plural(w.answer.length, 'буква', 'буквы', 'букв');
+    document.getElementById('ctText').textContent = w.clue;
+    toastEl.classList.add('show');
+  }
+  function hideClueToast() {
+    if (!toastEl) return;
+    toastEl.classList.remove('show');
+    currentToastWordId = null;
+  }
+  function plural(n, one, few, many) {
+    var m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+    return many;
+  }
+
+  function buildGarland() {
+    var g = document.getElementById('garland');
+    if (!g) return;
+    var isMobile = window.matchMedia('(max-width: 480px)').matches;
+    var n = isMobile ? 12 : 22;
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('div');
+      b.className = 'bulb';
+      b.style.left = (i / (n - 1)) * 100 + '%';
+      b.style.top = (18 + Math.sin(i * 0.55) * 6) + 'px';
+      b.style.animationDelay = (Math.random() * 1.5) + 's';
+      g.appendChild(b);
+    }
+  }
+  function makeSnow() {
+    var symbols = ['❄', '❅', '❆', '✻'];
+    var isMobile = window.matchMedia('(max-width: 480px)').matches;
+    var count = isMobile ? 15 : 45;
+    for (var i = 0; i < count; i++) {
+      var s = document.createElement('div');
+      s.className = 'snow';
+      s.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      s.style.left = (Math.random() * 100) + 'vw';
+      s.style.fontSize = (6 + Math.random() * 12) + 'px';
+      s.style.animationDuration = (7 + Math.random() * 10) + 's';
+      s.style.animationDelay = (-Math.random() * 10) + 's';
+      document.body.appendChild(s);
+    }
+  }
+
+  var COLS = 15, ROWS = 14;
+
+  var words = [
+    { num:1,  id:'h1', row:7,  col:2,  dir:'h', answer:'ПОДАРОК',  clue:'Сюрприз в красивой упаковке, который находят под деревом' },
+    { num:2,  id:'h2', row:10, col:3,  dir:'h', answer:'ЗИМА',     clue:'Самое холодное время года' },
+    { num:3,  id:'h3', row:4,  col:8,  dir:'h', answer:'СВЕЧА',    clue:'Её зажигают на праздничном столе' },
+    { num:4,  id:'h4', row:1,  col:11, dir:'h', answer:'ЛЁД',      clue:'Замёрзшая вода на реке' },
+    { num:5,  id:'v5', row:6,  col:3,  dir:'v', answer:'МОРОЗ',    clue:'Дед ..., главный волшебник зимнего праздника' },
+    { num:6,  id:'v6', row:2,  col:5,  dir:'v', answer:'МИШУРА',   clue:'Блестящее украшение, которое вешают на ветви праздничного дерева' },
+    { num:7,  id:'v7', row:9,  col:6,  dir:'v', answer:'САЛЮТ',    clue:'Разноцветные огни, взлетающие в небо в полночь' },
+    { num:8,  id:'v8', row:4,  col:8,  dir:'v', answer:'САНКИ',    clue:'Зимний транспорт для катания с горки' },
+    { num:9,  id:'v9', row:2,  col:10, dir:'v', answer:'СНЕГ',     clue:'Белые хлопья, которые падают с неба зимой' },
+    { num:10, id:'v10', row:1,  col:12, dir:'v', answer:'ЁЛКА',    clue:'Главное дерево Нового года' }
+  ];
+
+  var state = { selected:null, solved:{}, inputs:{} };
+  var gridEl, progEl, winEl;
+
+  function buildBoard() {
+    var board = [], r, c, i, k;
+    for (r = 0; r < ROWS; r++) { board[r] = []; for (c = 0; c < COLS; c++) board[r][c] = null; }
+    for (i = 0; i < words.length; i++) {
+      var w = words[i];
+      for (k = 0; k < w.answer.length; k++) {
+        var rr = w.dir === 'v' ? w.row + k : w.row;
+        var cc = w.dir === 'h' ? w.col + k : w.col;
+        if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+          board[rr][cc] = w.answer[k];
+        }
+      }
+    }
+    return board;
+  }
+  function letterIndex(w,r,c){ if(w.dir==='h') return (r===w.row&&c>=w.col&&c<w.col+w.answer.length)?c-w.col:-1; return (c===w.col&&r>=w.row&&r<w.row+w.answer.length)?r-w.row:-1; }
+  function cellCoords(w,idx){ return { r:w.dir==='v'?w.row+idx:w.row, c:w.dir==='h'?w.col+idx:w.col }; }
+  function getInput(w,idx){ var p=cellCoords(w,idx); return state.inputs[p.r+','+p.c]||null; }
+  function getCellEl(w,idx){ var p=cellCoords(w,idx); return gridEl.children[p.r*COLS+p.c]||null; }
+  function findWordById(id){ for(var i=0;i<words.length;i++) if(words[i].id===id) return words[i]; return null; }
+  function wordsAt(r,c){ var res=[]; for(var i=0;i<words.length;i++) if(letterIndex(words[i],r,c)>-1) res.push(words[i]); return res; }
+
+  function autoCheckWord(w) {
+    if (!w) return;
+    var typed = '', filled = 0, cells = [];
+    for (var k = 0; k < w.answer.length; k++) {
+      var ci = getInput(w, k);
+      var val = ci ? (ci.value || '').toUpperCase() : '';
+      if (val) filled++;
+      typed += val;
+      cells.push(getCellEl(w, k));
+    }
+
+    if (filled === w.answer.length && typed === w.answer) {
+      state.solved[w.id] = true;
+      for (var m = 0; m < cells.length; m++) {
+        if (!cells[m]) continue;
+        cells[m].classList.add('correct');
+        cells[m].classList.remove('wrong');
+      }
+      updateProgress();
+    } else {
+      if (state.solved[w.id]) {
+        state.solved[w.id] = false;
+        updateProgress();
+      }
+      for (var n = 0; n < cells.length; n++) {
+        if (cells[n]) cells[n].classList.remove('correct');
+      }
+      if (filled === w.answer.length) {
+        for (var n = 0; n < cells.length; n++) {
+          (function (cell, wordId) {
+            if (!cell) return;
+            cell.classList.add('wrong');
+            setTimeout(function () {
+              if (!state.solved[wordId]) cell.classList.remove('wrong');
+            }, 1500);
+          })(cells[n], w.id);
+        }
+      }
+    }
+  }
+
+  function checkAllWordsAt(r, c) {
+    var ws = wordsAt(r, c);
+    for (var i = 0; i < ws.length; i++) {
+      autoCheckWord(ws[i]);
+    }
+  }
+
+  function selectWordAt(r, c) {
+    var m = wordsAt(r, c);
+    if (!m.length) return;
+    selectWord(m[0]);
+  }
+
+  function selectWord(w) {
+    if (!w) return;
+    state.selected = w.id;
+
+    var ac = gridEl.querySelectorAll('.cell');
+    for (var i = 0; i < ac.length; i++) ac[i].classList.remove('selected', 'active');
+    for (var k = 0; k < w.answer.length; k++) {
+      var cell = getCellEl(w, k);
+      if (!cell) continue;
+      cell.classList.add('active');
+      cell.classList.add('selected');
+    }
+
+    showClueToast(w);
+  }
+
+  function updateProgress() {
+    var n = 0;
+    for (var k in state.solved) if (state.solved[k]) n++;
+    progEl.textContent = 'Отгадано: ' + n + ' из ' + words.length;
+    if (n === words.length) {
+      winEl.style.display = 'block';
+      hideClueToast();
+    } else {
+      winEl.style.display = 'none';
+    }
+  }
+
+  function buildGrid(board) {
+    var numMap = {};
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      numMap[w.row + ',' + w.col] = w.num;
+    }
+
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var cell = document.createElement('div');
+        cell.className = 'cell';
+        if (board[r][c]) {
+          if (numMap[r + ',' + c]) {
+            cell.classList.add('has-num');
+            var numEl = document.createElement('span');
+            numEl.className = 'num';
+            numEl.textContent = numMap[r + ',' + c];
+            cell.appendChild(numEl);
+          }
+
+          var inp = document.createElement('input');
+          inp.maxLength = 1;
+          inp.setAttribute('data-r', r); inp.setAttribute('data-c', c);
+          inp.setAttribute('autocomplete', 'off');
+          inp.setAttribute('autocorrect', 'off');
+          inp.setAttribute('autocapitalize', 'characters');
+          inp.setAttribute('spellcheck', 'false');
+          inp.setAttribute('inputmode', 'text');
+          inp.setAttribute('enterkeyhint', 'done');
+          cell.appendChild(inp);
+          state.inputs[r + ',' + c] = inp;
+
+          (function (inpEl, rr, cc) {
+            inpEl.addEventListener('click', function () { selectWordAt(rr, cc); });
+            inpEl.addEventListener('input', function () {
+              var v = inpEl.value.replace(/[^а-яА-ЯёЁa-zA-Z]/g, '').toUpperCase();
+              inpEl.value = v.slice(0, 1);
+
+              checkAllWordsAt(rr, cc);
+            });
+          })(inp, r, c);
+        }
+        gridEl.appendChild(cell);
+      }
+    }
+  }
+
+  function init() {
+    toastEl = document.getElementById('clueToast');
+    document.getElementById('ctClose').addEventListener('click', hideClueToast);
+
+    gridEl = document.getElementById('grid');
+    progEl = document.getElementById('progress');
+    winEl = document.getElementById('win');
+
+    var board = buildBoard();
+    buildGrid(board);
+    updateProgress();
+    buildGarland();
+    makeSnow();
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') hideClueToast();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
