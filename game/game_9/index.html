@@ -365,6 +365,91 @@
         #phoneFrame { background: transparent !important; }
         #xmasBg { display: none !important; }
 
+    
+        /* === Адаптация под 100dvh без скролла === */
+        html, body {
+            height: 100vh !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            overscroll-behavior: none !important;
+        }
+
+        #phoneFrame {
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+        }
+
+    
+        /* === Мобильная адаптация без скролла и с видимым джойстиком === */
+        html, body {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100dvh !important;
+            overflow: hidden !important;
+        }
+        #phoneFrame {
+            position: fixed !important;
+            inset: 0 !important;
+            width: 100% !important;
+            height: 100dvh !important;
+            max-height: 100dvh !important;
+            margin: 0 auto !important;
+        }
+        @media (min-width: 821px) {
+            #phoneFrame {
+                top: 50% !important;
+                left: 50% !important;
+                transform: translate(-50%, -50%) !important;
+                max-width: calc(100dvh * 9 / 16) !important;
+            }
+        }
+        #app {
+            padding: max(6px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)) !important;
+            justify-content: space-between !important;
+        }
+        #hud {
+            min-height: 52px !important;
+            padding: 2px 2px 4px !important;
+        }
+        #controlArea {
+            height: clamp(140px, 24dvh, 210px) !important;
+            padding: 4px 10px 6px !important;
+            align-items: center !important;
+        }
+        #moveJoyWrap {
+            width: clamp(118px, 21dvh, 168px) !important;
+            height: clamp(118px, 21dvh, 168px) !important;
+            margin-bottom: 14px !important;
+        }
+        #moveJoyKnob {
+            width: 38% !important;
+            height: 38% !important;
+            left: 31% !important;
+            top: 31% !important;
+        }
+        #moveJoyLabel {
+            bottom: -18px !important;
+            font-size: 10px !important;
+        }
+        #joyWrap {
+            width: clamp(106px, 19dvh, 150px) !important;
+            height: clamp(106px, 19dvh, 150px) !important;
+            margin-bottom: 14px !important;
+        }
+        #joyKnob {
+            width: 38% !important;
+            height: 38% !important;
+            left: 31% !important;
+            top: 31% !important;
+        }
+        #joyLabel {
+            bottom: -18px !important;
+            font-size: 10px !important;
+        }
+
     </style>
 </head>
 <body>
@@ -994,7 +1079,7 @@ const moveJoyKnob = document.getElementById('moveJoyKnob');
 let moveJoyActive = false;
 let moveJoyCenter = { x: 0, y: 0 };
 let moveJoyLastStep = 0;
-const MOVE_MAX_R = 80;
+function getMoveMaxR() { return Math.max(36, moveJoyWrap.clientWidth * 0.34); }
 const MOVE_DEAD_ZONE = 0.22;
 const MOVE_STEP_COOLDOWN = 70;
 
@@ -1015,13 +1100,14 @@ function moveJoyMove(e) {
   let dy = t.clientY - moveJoyCenter.y;
   const len = Math.hypot(dx, dy);
 
-  if (len > MOVE_MAX_R) {
-    dx = dx / len * MOVE_MAX_R;
-    dy = dy / len * MOVE_MAX_R;
+  const maxR = getMoveMaxR();
+  if (len > maxR) {
+    dx = dx / len * maxR;
+    dy = dy / len * maxR;
   }
   moveJoyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-  const mag = Math.min(1, len / MOVE_MAX_R);
+  const mag = Math.min(1, len / maxR);
   if (mag <= MOVE_DEAD_ZONE) return;
 
   const now = performance.now();
@@ -1079,7 +1165,7 @@ let joyCenter = { x: 0, y: 0 };
 let joyVector = { x: 0, y: 0 };
 let joyFireCooldown = 0;
 let joyAimSnap = null;
-const MAX_R = 64;
+function getAimMaxR() { return Math.max(32, joyWrap.clientWidth * 0.34); }
 const AIM_DEAD = 0.10;
 
 function joyStart(e) {
@@ -1099,10 +1185,11 @@ function joyMove(e) {
   let dy = t.clientY - joyCenter.y;
   const len = Math.hypot(dx, dy);
 
-  if (len > MAX_R) { dx = dx / len * MAX_R; dy = dy / len * MAX_R; }
+  const maxR = getAimMaxR();
+  if (len > maxR) { dx = dx / len * maxR; dy = dy / len * maxR; }
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-  const mag = Math.min(1, len / MAX_R);
+  const mag = Math.min(1, len / maxR);
   if (mag > AIM_DEAD) {
     let ang = Math.atan2(dy, dx);
     const snap = Math.PI / 4;
@@ -1112,7 +1199,7 @@ function joyMove(e) {
 
     joyAimSnap = { x: Math.cos(finalAng), y: Math.sin(finalAng) };
     Game.aim = joyAimSnap;
-    joyVector = { x: dx / MAX_R, y: dy / MAX_R };
+    joyVector = { x: dx / maxR, y: dy / maxR };
 
     joyWrap.classList.toggle('aim', mag > AIM_STRAIGHT);
     if (mag > 0.45 && joyFireCooldown <= 0) fireAimed();
@@ -2210,5 +2297,24 @@ window.addEventListener('load', resize);
 
 })();
 </script>
+
+<script>
+  (function () {
+    function syncViewportHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const frame = document.getElementById('phoneFrame');
+      if (frame) {
+        frame.style.height = h + 'px';
+        frame.style.maxHeight = h + 'px';
+      }
+      window.dispatchEvent(new Event('resize'));
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportHeight);
+    }
+    window.addEventListener('load', () => setTimeout(syncViewportHeight, 100));
+  })();
+</script>
+
 </body>
 </html>
