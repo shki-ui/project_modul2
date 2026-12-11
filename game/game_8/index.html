@@ -13,217 +13,20 @@
             -webkit-tap-highlight-color: transparent;
             -webkit-touch-callout: none;
             user-select: none;
+            -webkit-user-select: none;
         }
         html, body {
+            position: fixed;
+            inset: 0;
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 100%;
+            height: 100dvh;
             overflow: hidden;
-            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
-            font-family: 'Arial', sans-serif;
-            touch-action: none;
-            -webkit-user-select: none;
-            user-select: none;
-            position: fixed;
-        }
-        #gameContainer {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-        #titleMobile {
-            position: absolute;
-            top: max(8px, env(safe-area-inset-top));
-            left: 50%;
-            transform: translateX(-50%);
-            color: #00ff88;
-            font-size: 14px;
-            font-weight: bold;
-            text-shadow: 0 0 10px #00ff88, 0 0 20px #00ffff;
-            letter-spacing: 1px;
-            z-index: 20;
-            pointer-events: none;
-            white-space: nowrap;
-        }
-        #canvasWrapper {
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            height: 100%;
-        }
-        canvas {
-            display: block;
-            border-radius: 8px;
-            background: #111;
-            touch-action: none;
-            max-width: 100%;
-            max-height: 100%;
-        }
-
-        /* Стартовое окно с правилами */
-        #startScreen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(6px);
-            padding: 20px;
-        }
-        #startPanel {
-            background: linear-gradient(160deg, #1a1a3e, #0f0c29);
-            border: 2px solid #00ffff;
-            border-radius: 20px;
-            padding: 24px 22px;
-            max-width: 420px;
-            width: 100%;
-            box-shadow: 0 0 40px rgba(0, 255, 255, 0.4), 0 0 80px rgba(0, 255, 136, 0.2);
-            text-align: center;
-            animation: panelIn 0.4s ease-out;
-        }
-        @keyframes panelIn {
-            from { opacity: 0; transform: scale(0.9) translateY(20px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        #startPanel h1 {
-            margin: 0 0 4px;
-            font-size: 30px;
-            color: #00ff88;
-            text-shadow: 0 0 15px #00ff88, 0 0 30px #00ffff;
-            letter-spacing: 2px;
-        }
-        #startPanel .subtitle {
-            color: #00ffff;
-            font-size: 13px;
-            margin-bottom: 18px;
-            letter-spacing: 1px;
-            opacity: 0.9;
-        }
-        .rules-list {
-            text-align: left;
-            margin: 0 0 22px;
-            padding: 0;
-            list-style: none;
-        }
-        .rules-list li {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            color: #e0e0ff;
-            font-size: 14px;
-            line-height: 1.4;
-            margin-bottom: 12px;
-        }
-        .rules-list .rule-icon {
-            flex-shrink: 0;
-            font-size: 20px;
-            line-height: 1.2;
-            width: 26px;
-            text-align: center;
-        }
-        .rules-list .rule-text b {
-            color: #00ff88;
-        }
-        #startBtn {
-            width: 100%;
-            padding: 16px;
-            border-radius: 30px;
-            border: 3px solid #fff;
-            background: linear-gradient(135deg, #ff00ff, #00ffff);
-            color: #fff;
-            font-size: 20px;
-            font-weight: bold;
-            letter-spacing: 1px;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-            cursor: pointer;
-            touch-action: manipulation;
-            box-shadow: 0 0 25px #00ffff, 0 0 50px #ff00ff;
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-        #startBtn:active {
-            transform: scale(0.96);
-        }
-
-        #restartBtn {
-            position: absolute;
-            top: 68%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 18px 40px;
-            border-radius: 30px;
-            background: linear-gradient(135deg, #ff00ff, #00ffff);
-            border: 3px solid #fff;
-            box-shadow: 0 0 30px #00ffff, 0 0 60px #ff00ff;
-            color: #fff;
-            font-size: 20px;
-            font-weight: bold;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-            z-index: 40;
-            display: none;
-            cursor: pointer;
-            letter-spacing: 1px;
-            touch-action: manipulation;
-            animation: pulse 1.5s ease-in-out infinite;
-        }
-        #restartBtn:active {
-            transform: translate(-50%, -50%) scale(0.95);
-        }
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 30px #00ffff, 0 0 60px #ff00ff; }
-            50% { box-shadow: 0 0 50px #00ffff, 0 0 80px #ff00ff; }
-        }
-        #hint {
-            position: absolute;
-            bottom: max(30px, calc(env(safe-area-inset-bottom) + 30px));
-            left: 50%;
-            transform: translateX(-50%);
-            color: #fff;
-            font-size: 13px;
-            background: rgba(0, 0, 0, 0.6);
-            padding: 8px 16px;
-            border-radius: 20px;
-            border: 1px solid rgba(0, 255, 255, 0.5);
-            z-index: 20;
-            pointer-events: none;
-            opacity: 1;
-            transition: opacity 0.5s;
-            white-space: nowrap;
-        }
-        @media (hover: hover) and (pointer: fine) {
-            .desktop-hint { display: block; }
-            .mobile-hint { display: none; }
-        }
-        @media (hover: none) and (pointer: coarse) {
-            .desktop-hint { display: none; }
-            .mobile-hint { display: block; }
-        }
-        @media (orientation: landscape) and (max-height: 500px) {
-            #titleMobile { font-size: 12px; }
-            #hint {
-                bottom: max(15px, calc(env(safe-area-inset-bottom) + 15px));
-                font-size: 12px;
-            }
-            #startPanel { padding: 16px; max-width: 380px; }
-            #startPanel h1 { font-size: 22px; }
-            .rules-list li { font-size: 12px; margin-bottom: 8px; }
-            #startBtn { padding: 12px; font-size: 16px; }
-        }
-    
-        /* === AR Камера и модальное окно победы === */
-        html, body {
+            overscroll-behavior: none;
             background: transparent !important;
+            font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+            touch-action: none;
         }
         body::before {
             background: transparent !important;
@@ -232,12 +35,229 @@
             position: fixed;
             inset: 0;
             width: 100vw;
-            height: 100vh;
+            height: 100dvh;
             object-fit: cover;
             z-index: -10;
             pointer-events: none;
-            background: #000;
+            background: #09071a;
         }
+        #viewportShell {
+            width: 100%;
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding:
+                calc(10px + env(safe-area-inset-top))
+                calc(10px + env(safe-area-inset-right))
+                calc(10px + env(safe-area-inset-bottom))
+                calc(10px + env(safe-area-inset-left));
+        }
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 560px;
+            max-height: 920px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1.5px solid rgba(0, 255, 255, 0.35);
+            box-shadow:
+                0 14px 42px rgba(0, 0, 0, 0.65),
+                0 0 28px rgba(0, 255, 255, 0.2),
+                inset 0 0 24px rgba(255, 255, 255, 0.04);
+            background: rgba(15, 12, 41, 0.42);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        @media (orientation: landscape) {
+            #gameContainer {
+                max-width: 860px;
+                max-height: 540px;
+            }
+        }
+        #canvasWrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: transparent !important;
+            touch-action: none;
+        }
+
+        #startScreen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            background: rgba(8, 6, 26, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 16px;
+        }
+        #startPanel {
+            background: linear-gradient(160deg, rgba(26, 26, 62, 0.96), rgba(15, 12, 41, 0.98));
+            border: 2px solid #00ffff;
+            border-radius: 22px;
+            padding: clamp(16px, 4vw, 24px) clamp(16px, 4vw, 22px);
+            max-width: 400px;
+            width: 100%;
+            max-height: 100%;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 36px rgba(0, 255, 255, 0.35), 0 0 70px rgba(0, 255, 136, 0.18);
+            text-align: center;
+            animation: panelIn 0.35s ease-out;
+        }
+        @keyframes panelIn {
+            from { opacity: 0; transform: scale(0.92) translateY(16px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        #startPanel h1 {
+            margin: 0 0 4px;
+            font-size: clamp(23px, 6.8vw, 30px);
+            color: #00ff88;
+            text-shadow: 0 0 15px #00ff88, 0 0 30px #00ffff;
+            letter-spacing: 2px;
+        }
+        #startPanel .subtitle {
+            color: #00ffff;
+            font-size: clamp(12px, 3.4vw, 13px);
+            margin-bottom: clamp(12px, 2.5dvh, 18px);
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        .rules-list {
+            text-align: left;
+            margin: 0 0 clamp(14px, 2.8dvh, 20px);
+            padding: 0;
+            list-style: none;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .rules-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #e0e0ff;
+            font-size: clamp(12.5px, 3.5vw, 14px);
+            line-height: 1.38;
+            margin-bottom: clamp(8px, 1.8dvh, 12px);
+        }
+        .rules-list li:last-child {
+            margin-bottom: 0;
+        }
+        .rules-list .rule-icon {
+            flex-shrink: 0;
+            font-size: clamp(17px, 4.8vw, 20px);
+            line-height: 1.2;
+            width: 24px;
+            text-align: center;
+        }
+        .rules-list .rule-text b {
+            color: #00ff88;
+        }
+        #startBtn {
+            width: 100%;
+            padding: clamp(13px, 3.2vw, 16px);
+            border-radius: 30px;
+            border: 2.5px solid #fff;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            color: #fff;
+            font-size: clamp(17px, 4.8vw, 20px);
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 0 22px #00ffff, 0 0 42px #ff00ff;
+            animation: pulse 1.5s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        #startBtn:active {
+            transform: scale(0.96);
+        }
+
+        #restartBtn {
+            position: absolute;
+            top: 66%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: clamp(14px, 3.6vw, 18px) clamp(28px, 7vw, 40px);
+            border-radius: 30px;
+            background: linear-gradient(135deg, #ff00ff, #00ffff);
+            border: 2.5px solid #fff;
+            box-shadow: 0 0 28px #00ffff, 0 0 50px #ff00ff;
+            color: #fff;
+            font-size: clamp(17px, 4.8vw, 20px);
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+            z-index: 40;
+            display: none;
+            cursor: pointer;
+            letter-spacing: 1px;
+            white-space: nowrap;
+            touch-action: manipulation;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        #restartBtn:active {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 24px #00ffff, 0 0 46px #ff00ff; }
+            50% { box-shadow: 0 0 38px #00ffff, 0 0 64px #ff00ff; }
+        }
+        #hint {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: clamp(11.5px, 3.2vw, 13px);
+            background: rgba(0, 0, 0, 0.62);
+            padding: 7px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 255, 0.45);
+            z-index: 20;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0.4s;
+            white-space: nowrap;
+            max-width: 92%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .desktop-hint { display: inline; }
+            .mobile-hint { display: none; }
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .desktop-hint { display: none; }
+            .mobile-hint { display: inline; }
+        }
+        @media (orientation: landscape) and (max-height: 500px) {
+            #startPanel { padding: 12px 16px; max-width: 460px; }
+            #startPanel h1 { font-size: 20px; }
+            #startPanel .subtitle { margin-bottom: 8px; }
+            .rules-list { margin-bottom: 10px; }
+            .rules-list li { font-size: 12px; margin-bottom: 6px; }
+            #startBtn { padding: 10px; font-size: 15px; }
+            #hint { bottom: 10px; font-size: 11px; padding: 5px 12px; }
+        }
+
         #ar-win-modal {
             position: fixed;
             inset: 0;
@@ -258,7 +278,7 @@
             background: #ffffff;
             color: #1f2937;
             border-radius: 24px;
-            padding: 28px 24px;
+            padding: 26px 22px;
             max-width: 360px;
             width: 100%;
             text-align: center;
@@ -270,13 +290,13 @@
             to   { transform: scale(1); opacity: 1; }
         }
         #ar-win-modal .ar-win-emoji {
-            font-size: 3.4rem;
+            font-size: 3.2rem;
             line-height: 1.1;
             margin-bottom: 10px;
         }
         #ar-win-modal h2 {
             margin: 0 0 10px;
-            font-size: 1.65rem;
+            font-size: 1.6rem;
             font-weight: 800;
             color: #111827;
             text-shadow: none;
@@ -285,8 +305,8 @@
             -webkit-text-fill-color: #111827;
         }
         #ar-win-modal p {
-            margin: 0 0 22px;
-            font-size: 1rem;
+            margin: 0 0 20px;
+            font-size: 0.98rem;
             font-weight: 500;
             color: #4b5563;
             line-height: 1.45;
@@ -295,20 +315,18 @@
         #ar-win-modal .ar-win-btn {
             display: block;
             width: 100%;
-            padding: 15px 20px;
+            padding: 14px 20px;
             border: none;
             border-radius: 14px;
-            font-size: 1.05rem;
+            font-size: 1.02rem;
             font-weight: 700;
-            text-transform: none;
-            letter-spacing: normal;
-            text-shadow: none;
             cursor: pointer;
             margin: 0 0 10px 0;
             background: linear-gradient(135deg, #ff6b00, #ff2e63);
             color: #ffffff;
             box-shadow: 0 6px 16px rgba(255, 46, 99, 0.35);
             transition: transform 0.12s ease;
+            touch-action: manipulation;
         }
         #ar-win-modal .ar-win-btn:active {
             transform: scale(0.97);
@@ -321,26 +339,18 @@
             border-radius: 14px;
             font-size: 0.95rem;
             font-weight: 600;
-            text-transform: none;
-            letter-spacing: normal;
-            text-shadow: none;
             cursor: pointer;
             margin: 0;
             background: #f9fafb;
             color: #374151;
-            box-shadow: none;
+            touch-action: manipulation;
         }
-
-        canvas { background: rgba(15, 12, 41, 0.45) !important; }
-
     </style>
 </head>
 <body>
 
-    <!-- Фон с камеры -->
     <video id="ar-camera-bg" autoplay playsinline muted></video>
 
-    <!-- Модальное окно победы -->
     <div id="ar-win-modal">
         <div class="ar-win-card">
             <div class="ar-win-emoji">🏆</div>
@@ -348,6 +358,49 @@
             <p id="ar-win-text">Уровень пройден! Следующая картинка разблокирована.</p>
             <button type="button" class="ar-win-btn" id="ar-next-btn">К сканеру →</button>
             <button type="button" class="ar-win-btn-secondary" id="ar-close-btn">Остаться в игре</button>
+        </div>
+    </div>
+
+    <div id="viewportShell">
+        <div id="gameContainer">
+            <div id="canvasWrapper">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+            <div id="hint">
+                <span class="desktop-hint">Пробел или клик — прыжок (двойной в воздухе!)</span>
+                <span class="mobile-hint">Коснись экрана — прыжок (двойной в воздухе!)</span>
+            </div>
+            <button type="button" id="restartBtn">ИГРАТЬ СНОВА</button>
+
+            <div id="startScreen">
+                <div id="startPanel">
+                    <h1>МАРСИК БЕГИ</h1>
+                    <div class="subtitle">Новогоднее приключение 🎄</div>
+                    <ul class="rules-list">
+                        <li>
+                            <span class="rule-icon">⬆</span>
+                            <span class="rule-text"><b>Прыжок</b> — тап по экрану или пробел. В воздухе доступен <b>двойной прыжок</b>.</span>
+                        </li>
+                        <li>
+                            <span class="rule-icon">🌲</span>
+                            <span class="rule-text">Перепрыгивай одиночные и двойные <b>новогодние ёлки</b>.</span>
+                        </li>
+                        <li>
+                            <span class="rule-icon">🪵</span>
+                            <span class="rule-text">Запрыгивай на <b>снежные полочки</b> и ступеньки — они помогают обходить высокие ёлки.</span>
+                        </li>
+                        <li>
+                            <span class="rule-icon">🍪</span>
+                            <span class="rule-text">Собирай <b>печеньки</b> над препятствиями и на платформах.</span>
+                        </li>
+                        <li>
+                            <span class="rule-icon">🛸</span>
+                            <span class="rule-text">Доберись до <b>НЛО</b> — оно заберёт Марсика на новогодний праздник!</span>
+                        </li>
+                    </ul>
+                    <button type="button" id="startBtn">НАЧАТЬ ИГРУ</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -412,49 +465,6 @@
         })();
     </script>
 
-    <div id="gameContainer">
-        <div id="titleMobile">МАРСИК БЕГИ</div>
-        <div id="canvasWrapper">
-            <canvas id="gameCanvas" width="600" height="900"></canvas>
-        </div>
-        <div id="hint">
-            <span class="desktop-hint">Пробел или клик — прыжок (двойной в воздухе!)</span>
-            <span class="mobile-hint">Коснись экрана — прыжок (двойной в воздухе!)</span>
-        </div>
-        <div id="restartBtn">ИГРАТЬ СНОВА</div>
-
-        <!-- Стартовое окно с правилами -->
-        <div id="startScreen">
-            <div id="startPanel">
-                <h1>МАРСИК БЕГИ</h1>
-                <div class="subtitle">Новогоднее приключение 🎄</div>
-                <ul class="rules-list">
-                    <li>
-                        <span class="rule-icon">⬆</span>
-                        <span class="rule-text"><b>Прыжок</b> — тап по экрану, клик или пробел. В воздухе доступен <b>двойной прыжок</b>.</span>
-                    </li>
-                    <li>
-                        <span class="rule-icon">🌲</span>
-                        <span class="rule-text">Перепрыгивай <b>новогодние ёлки</b> — столкновение с ними завершает игру.</span>
-                    </li>
-                    <li>
-                        <span class="rule-icon">🍪</span>
-                        <span class="rule-text">Собирай <b>печеньки</b> — они парят в воздухе и на платформах.</span>
-                    </li>
-                    <li>
-                        <span class="rule-icon">🪵</span>
-                        <span class="rule-text">Запрыгивай на <b>снежные полочки</b> сверху и используй их как ступеньки.</span>
-                    </li>
-                    <li>
-                        <span class="rule-icon">🛸</span>
-                        <span class="rule-text">Доберись до <b>НЛО</b> — оно заберёт Марсика на новогодний праздник!</span>
-                    </li>
-                </ul>
-                <button id="startBtn">НАЧАТЬ ИГРУ</button>
-            </div>
-        </div>
-    </div>
-
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -464,74 +474,62 @@
         const startScreen = document.getElementById('startScreen');
         const startBtn = document.getElementById('startBtn');
 
-        // --- Размеры поля (портретное, высокое) ---
-        const BASE_WIDTH = 600;
-        const BASE_HEIGHT = 900;
-        canvas.width = BASE_WIDTH;
-        canvas.height = BASE_HEIGHT;
+        const LOGICAL_HEIGHT = 900;
+        let logicalWidth = 520;
+        let dpr = 1;
 
-        // --- Адаптация canvas ---
-        function resizeCanvas() {
-            const wrapperRect = canvasWrapper.getBoundingClientRect();
-            const availW = wrapperRect.width;
-            const availH = wrapperRect.height;
-
-            const isMobile = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-            const isLandscape = window.innerWidth > window.innerHeight;
-
-            let paddingTop = isMobile ? 60 : 20;
-            let paddingBottom = isMobile ? 50 : 20;
-            let paddingX = isMobile ? 10 : 20;
-
-            if (isLandscape && isMobile) {
-                paddingTop = 40;
-                paddingBottom = 25;
-                paddingX = 15;
-            }
-
-            const maxW = availW - paddingX * 2;
-            const maxH = availH - paddingTop - paddingBottom;
-
-            const aspect = BASE_WIDTH / BASE_HEIGHT;
-            let h = maxH;
-            let w = h * aspect;
-            if (w > maxW) {
-                w = maxW;
-                h = w / aspect;
-            }
-
-            canvas.style.width = w + 'px';
-            canvas.style.height = h + 'px';
-        }
-
-        window.addEventListener('resize', resizeCanvas);
-        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 100));
-
-        // --- Константы ---
         const GROUND_Y = 800;
         const GRAVITY = 0.6;
         const JUMP_FORCE = -15;
-        const DOUBLE_JUMP_FORCE = -13;
+        const DOUBLE_JUMP_FORCE = -13.2;
+        const RUN_SPEED = 5.2;
         const CAT_WIDTH = 70;
         const CAT_HEIGHT = 45;
         const TREE_WIDTH = 45;
 
-        const FINISH_DISTANCE = 7500;
-        const UFO_APPEAR_AT = 1200;
-        const UFO_SPEED = 5;
+        const FINISH_DISTANCE = 7600;
+        const UFO_APPEAR_AT = 1150;
+        const UFO_SPEED = 5.2;
 
-        // --- Состояние игры ---
+        function vibrate(pattern) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(pattern); } catch (e) {}
+            }
+        }
+
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            const w = Math.max(260, rect.width || 360);
+            const h = Math.max(320, rect.height || 640);
+            const aspect = w / h;
+
+            logicalWidth = Math.round(Math.max(460, Math.min(1100, LOGICAL_HEIGHT * aspect)));
+            dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+            canvas.width = Math.round(logicalWidth * dpr);
+            canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (cat) {
+                cat.x = Math.round(logicalWidth * 0.16);
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+
         let score = 0;
         let cookieCount = 0;
         let distance = 0;
         let gameOver = false;
         let gameWon = false;
-        let gameStarted = false;   // игра запущена после стартового окна
+        let gameStarted = false;
         let frameCount = 0;
-        let treeTimer = 0;
-        let cookieTimer = 0;
+        let lastTime = 0;
+
+        let nextPatternIn = 180;
+        let lastPatternId = '';
         let birdTimer = 0;
-        let platformTimer = 0;
 
         let abductionPhase = 0;
         let catAbductX = 0;
@@ -540,7 +538,7 @@
         let catAbductRotation = 0;
 
         const cat = {
-            x: 100,
+            x: 84,
             y: GROUND_Y - CAT_HEIGHT,
             width: CAT_WIDTH,
             height: CAT_HEIGHT,
@@ -557,28 +555,161 @@
         let jumpParticles = [];
 
         const ufo = {
-            x: canvas.width + 200,
+            x: 800,
             y: 200,
-            width: 80,
-            height: 30,
+            width: 84,
+            height: 32,
             active: false,
             reached: false,
             abducting: false
         };
 
-        // --- Генерация случайных высот для печенек ---
-        function generateCookieHeights() {
-            const heights = [];
-            const minH = GROUND_Y - 220;
-            const maxH = GROUND_Y - 90;
-            for (let i = 0; i < 12; i++) {
-                heights.push(minH + Math.random() * (maxH - minH));
-            }
-            return heights;
+        function addTree(offsetX, height, width = TREE_WIDTH) {
+            trees.push({
+                x: logicalWidth + offsetX,
+                y: GROUND_Y - height,
+                width,
+                height,
+                variant: Math.floor(Math.random() * 3)
+            });
         }
 
-        let cookieHeights = generateCookieHeights();
-        let cookieHeightIndex = 0;
+        function addPlatform(offsetX, heightFromGround, width) {
+            platforms.push({
+                x: logicalWidth + offsetX,
+                y: GROUND_Y - heightFromGround,
+                width,
+                height: 18
+            });
+        }
+
+        function addCookie(offsetX, y) {
+            cookies.push({
+                x: logicalWidth + offsetX,
+                y,
+                radius: 14,
+                angle: Math.random() * Math.PI * 2,
+                type: Math.floor(Math.random() * 3)
+            });
+        }
+
+        const PATTERNS = [
+            {
+                id: 'single_tree',
+                weight: 3,
+                spawn() {
+                    const h = 52 + Math.random() * 38;
+                    addTree(0, h);
+                    if (Math.random() < 0.65) {
+                        addCookie(TREE_WIDTH / 2, GROUND_Y - h - 78);
+                    }
+                    return { span: TREE_WIDTH, gapAfter: 230 + Math.random() * 230 };
+                }
+            },
+            {
+                id: 'double_cluster',
+                weight: 2.4,
+                spawn() {
+                    const h1 = 54 + Math.random() * 20;
+                    const h2 = 60 + Math.random() * 24;
+                    addTree(0, h1);
+                    addTree(50, h2);
+                    addCookie(25, GROUND_Y - Math.max(h1, h2) - 82);
+                    addCookie(72, GROUND_Y - Math.max(h1, h2) - 70);
+                    return { span: 98, gapAfter: 290 + Math.random() * 200 };
+                }
+            },
+            {
+                id: 'quick_double_hop',
+                weight: 2.3,
+                spawn() {
+                    const h1 = 54 + Math.random() * 14;
+                    const h2 = 58 + Math.random() * 16;
+                    const spacing = 225 + Math.random() * 35;
+                    addTree(0, h1);
+                    addTree(spacing, h2);
+                    addCookie(TREE_WIDTH / 2, GROUND_Y - h1 - 74);
+                    addCookie(spacing + TREE_WIDTH / 2, GROUND_Y - h2 - 74);
+                    return { span: spacing + TREE_WIDTH, gapAfter: 280 + Math.random() * 190 };
+                }
+            },
+            {
+                id: 'tree_with_shelf',
+                weight: 2.5,
+                spawn() {
+                    const shelfW = 126;
+                    const shelfH = 132 + Math.random() * 22;
+                    addPlatform(0, shelfH, shelfW);
+                    addCookie(34, GROUND_Y - shelfH - 28);
+                    addCookie(92, GROUND_Y - shelfH - 28);
+                    const treeOffset = Math.random() < 0.5 ? 74 : shelfW + 18;
+                    addTree(treeOffset, 82 + Math.random() * 14);
+                    return { span: Math.max(shelfW, treeOffset + TREE_WIDTH), gapAfter: 280 + Math.random() * 190 };
+                }
+            },
+            {
+                id: 'high_low_choice',
+                weight: 2.2,
+                spawn() {
+                    const lowH = 54 + Math.random() * 12;
+                    const highShelfH = 175 + Math.random() * 20;
+                    const shelfW = 132;
+                    addTree(0, lowH);
+                    addPlatform(28, highShelfH, shelfW);
+                    addCookie(56, GROUND_Y - highShelfH - 28);
+                    addCookie(94, GROUND_Y - highShelfH - 28);
+                    addCookie(132, GROUND_Y - highShelfH - 28);
+                    return { span: 28 + shelfW, gapAfter: 260 + Math.random() * 190 };
+                }
+            },
+            {
+                id: 'double_staircase',
+                weight: 2,
+                spawn() {
+                    const h1 = 112;
+                    const h2 = 205;
+                    addPlatform(0, h1, 106);
+                    addCookie(53, GROUND_Y - h1 - 28);
+                    addTree(122, 68);
+                    addPlatform(152, h2, 118);
+                    addCookie(188, GROUND_Y - h2 - 28);
+                    addCookie(236, GROUND_Y - h2 - 28);
+                    return { span: 270, gapAfter: 310 + Math.random() * 180 };
+                }
+            },
+            {
+                id: 'cookie_wave',
+                weight: 1.8,
+                spawn() {
+                    const count = 4;
+                    for (let i = 0; i < count; i++) {
+                        const t = i / (count - 1);
+                        const arcY = GROUND_Y - 115 - Math.sin(t * Math.PI) * 115;
+                        addCookie(i * 54, arcY);
+                    }
+                    return { span: (count - 1) * 54, gapAfter: 210 + Math.random() * 170 };
+                }
+            }
+        ];
+
+        function spawnNextPattern() {
+            const candidates = PATTERNS.filter(p => p.id !== lastPatternId);
+            const totalW = candidates.reduce((s, p) => s + p.weight, 0);
+            let r = Math.random() * totalW;
+            let chosen = candidates[0];
+            for (const p of candidates) {
+                r -= p.weight;
+                if (r <= 0) {
+                    chosen = p;
+                    break;
+                }
+            }
+            lastPatternId = chosen.id;
+            const res = chosen.spawn();
+            const progress = Math.min(1, distance / FINISH_DISTANCE);
+            const difficultyTighten = 1 - progress * 0.16;
+            nextPatternIn = res.span + res.gapAfter * difficultyTighten;
+        }
 
         function resetGame() {
             if (window.ARQuest) ARQuest.resetModal();
@@ -588,10 +719,10 @@
             gameOver = false;
             gameWon = false;
             frameCount = 0;
-            treeTimer = 0;
-            cookieTimer = 0;
+            lastTime = 0;
+            nextPatternIn = 140;
+            lastPatternId = '';
             birdTimer = 0;
-            platformTimer = 0;
             trees = [];
             cookies = [];
             birds = [];
@@ -600,40 +731,32 @@
             abductionPhase = 0;
             catAbductScale = 1;
             catAbductRotation = 0;
+            cat.x = Math.round(logicalWidth * 0.16);
             cat.y = GROUND_Y - CAT_HEIGHT;
             cat.vy = 0;
             cat.isJumping = false;
             cat.jumpsUsed = 0;
             cat.standingPlatform = null;
-            ufo.x = canvas.width + 200;
+            ufo.x = logicalWidth + 200;
             ufo.y = 200;
             ufo.active = false;
             ufo.reached = false;
             ufo.abducting = false;
             restartBtn.style.display = 'none';
             hint.style.opacity = '1';
-
-            cookieHeights = generateCookieHeights();
-            cookieHeightIndex = 0;
         }
 
-        // --- Старт игры по кнопке ---
         function startGame() {
             resetGame();
             gameStarted = true;
             startScreen.style.display = 'none';
         }
 
-        startBtn.addEventListener('click', (e) => {
+        startBtn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             startGame();
         });
-        startBtn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            startGame();
-        }, { passive: false });
 
-        // --- Управление (двойной прыжок) ---
         function doJump() {
             if (!gameStarted) return;
 
@@ -654,11 +777,13 @@
                 cat.standingPlatform = null;
                 hint.style.opacity = '0';
                 spawnJumpParticles();
+                vibrate(14);
             } else if (cat.jumpsUsed === 1) {
                 cat.vy = DOUBLE_JUMP_FORCE;
                 cat.isJumping = true;
                 cat.jumpsUsed = 2;
                 spawnJumpParticles();
+                vibrate([12, 20, 16]);
             }
         }
 
@@ -684,31 +809,23 @@
             }
         });
 
-        canvas.addEventListener('click', doJump);
-
-        canvas.addEventListener('touchstart', (e) => {
+        canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             doJump();
-        }, { passive: false });
+        });
 
-        restartBtn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            resetGame();
-        }, { passive: false });
-        restartBtn.addEventListener('click', (e) => {
+        restartBtn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             resetGame();
         });
 
-        // --- Логика ---
-        function update() {
-            if (!gameStarted) return;
-            if (gameOver) return;
+        function update(step) {
+            if (!gameStarted || gameOver) return;
 
-            frameCount++;
+            frameCount += step;
 
             if (ufo.abducting) {
-                abductionPhase += 1.2;
+                abductionPhase += 1.2 * step;
 
                 const targetX = ufo.x + ufo.width / 2;
                 const targetY = ufo.y + ufo.height / 2;
@@ -722,21 +839,20 @@
                 catAbductY = startY + (targetY - startY) * t;
 
                 catAbductScale = 1 - t * 0.8;
-                catAbductRotation += 0.15;
+                catAbductRotation += 0.15 * step;
 
-                if (abductionPhase >= 100) {
+                if (abductionPhase >= 100 && !gameWon) {
                     gameWon = true;
                     restartBtn.style.display = 'block';
+                    vibrate([40, 50, 40, 50, 90]);
                     if (window.ARQuest) ARQuest.win(7, 'Марсик успел к Новому году! Следующая картинка открыта.');
                 }
                 return;
             }
 
-            // --- Физика кота ---
             const prevY = cat.y;
-
-            cat.vy += GRAVITY;
-            cat.y += cat.vy;
+            cat.vy += GRAVITY * step;
+            cat.y += cat.vy * step;
 
             if (cat.y >= GROUND_Y - CAT_HEIGHT) {
                 cat.y = GROUND_Y - CAT_HEIGHT;
@@ -746,22 +862,19 @@
                 cat.standingPlatform = null;
             }
 
-            // --- Платформы: только мягкое приземление сверху ---
             cat.standingPlatform = null;
-
             for (const p of platforms) {
-                const catLeft = cat.x;
-                const catRight = cat.x + cat.width;
+                const catLeft = cat.x + 8;
+                const catRight = cat.x + cat.width - 8;
                 const catBottom = cat.y + cat.height;
 
                 const pLeft = p.x;
                 const pRight = p.x + p.width;
                 const pTop = p.y;
 
-                const horizontallyOverlapping = catRight > pLeft && catLeft < pRight;
-                if (!horizontallyOverlapping) continue;
+                if (catRight <= pLeft || catLeft >= pRight) continue;
 
-                if (cat.vy >= 0 && prevY + cat.height <= pTop + 12 && catBottom >= pTop) {
+                if (cat.vy >= 0 && prevY + cat.height <= pTop + 14 && catBottom >= pTop) {
                     cat.y = pTop - cat.height;
                     cat.vy = 0;
                     cat.isJumping = false;
@@ -779,82 +892,54 @@
                 }
             }
 
-            // Частицы
             for (let i = jumpParticles.length - 1; i >= 0; i--) {
                 const part = jumpParticles[i];
-                part.x += part.vx;
-                part.y += part.vy;
-                part.vy += 0.2;
-                part.life--;
+                part.x += part.vx * step;
+                part.y += part.vy * step;
+                part.vy += 0.2 * step;
+                part.life -= step;
                 if (part.life <= 0) {
                     jumpParticles.splice(i, 1);
                 }
             }
 
-            distance += 5;
+            const moveX = RUN_SPEED * step;
+            distance += moveX;
 
-            // --- Ёлки с разными расстояниями ---
-            if (distance < FINISH_DISTANCE) {
-                treeTimer++;
-                const nextTreeInterval = 60 + Math.random() * 80;
-                if (treeTimer >= nextTreeInterval) {
-                    treeTimer = 0;
-                    const h = 55 + Math.random() * 35;
-                    trees.push({
-                        x: canvas.width,
-                        y: GROUND_Y - h,
-                        width: TREE_WIDTH,
-                        height: h,
-                        variant: Math.floor(Math.random() * 3)
-                    });
+            if (distance < FINISH_DISTANCE - 420) {
+                nextPatternIn -= moveX;
+                if (nextPatternIn <= 0) {
+                    spawnNextPattern();
                 }
             }
 
-            // --- Платформы ---
-            if (distance < FINISH_DISTANCE) {
-                platformTimer++;
-                if (platformTimer >= 150) {
-                    platformTimer = 0;
-                    const platformH = 120 + Math.random() * 160;
-                    const platformY = GROUND_Y - platformH;
-                    const platformW = 100 + Math.random() * 60;
-                    platforms.push({
-                        x: canvas.width,
-                        y: platformY,
-                        width: platformW,
-                        height: 18
-                    });
-                }
-            }
-
-            // Движение ёлок и коллизии
             for (let i = trees.length - 1; i >= 0; i--) {
                 const t = trees[i];
-                t.x -= 5;
+                t.x -= moveX;
 
-                if (t.x + t.width < 0) {
+                if (t.x + t.width < -20) {
                     trees.splice(i, 1);
                     continue;
                 }
 
-                const hitboxPadding = 8;
+                const hitboxPadding = 10;
                 if (
                     cat.x < t.x + t.width - hitboxPadding &&
                     cat.x + cat.width > t.x + hitboxPadding &&
-                    cat.y < t.y + t.height &&
-                    cat.y + cat.height > t.y
+                    cat.y + 6 < t.y + t.height &&
+                    cat.y + cat.height > t.y + 8
                 ) {
                     gameOver = true;
                     restartBtn.style.display = 'block';
+                    vibrate([80, 40, 120]);
                 }
             }
 
-            // Движение платформ
             for (let i = platforms.length - 1; i >= 0; i--) {
                 const p = platforms[i];
-                p.x -= 5;
+                p.x -= moveX;
 
-                if (p.x + p.width < 0) {
+                if (p.x + p.width < -20) {
                     if (cat.standingPlatform === p) {
                         cat.standingPlatform = null;
                         cat.isJumping = true;
@@ -863,29 +948,12 @@
                 }
             }
 
-            // --- Печеньки ---
-            if (distance < FINISH_DISTANCE) {
-                cookieTimer++;
-                if (cookieTimer >= 120) {
-                    cookieTimer = 0;
-                    const cookieY = cookieHeights[cookieHeightIndex % cookieHeights.length];
-                    cookieHeightIndex++;
-                    cookies.push({
-                        x: canvas.width,
-                        y: cookieY,
-                        radius: 14,
-                        angle: 0,
-                        type: Math.floor(Math.random() * 3)
-                    });
-                }
-            }
-
             for (let i = cookies.length - 1; i >= 0; i--) {
                 const cookie = cookies[i];
-                cookie.x -= 5;
-                cookie.angle += 0.04;
+                cookie.x -= moveX;
+                cookie.angle += 0.04 * step;
 
-                if (cookie.x + cookie.radius < 0) {
+                if (cookie.x + cookie.radius < -20) {
                     cookies.splice(i, 1);
                     continue;
                 }
@@ -897,17 +965,17 @@
                 if (dx * dx + dy * dy < cookie.radius * cookie.radius) {
                     cookies.splice(i, 1);
                     cookieCount++;
+                    vibrate(16);
                 }
             }
 
-            // --- Птички ---
             if (distance < FINISH_DISTANCE) {
-                birdTimer++;
-                if (birdTimer >= 180) {
+                birdTimer += step;
+                if (birdTimer >= 170) {
                     birdTimer = 0;
                     birds.push({
-                        x: canvas.width,
-                        y: 80 + Math.random() * 200,
+                        x: logicalWidth + 30,
+                        y: 90 + Math.random() * 210,
                         width: 40,
                         height: 30,
                         wingPhase: Math.random() * Math.PI * 2,
@@ -918,35 +986,33 @@
 
             for (let i = birds.length - 1; i >= 0; i--) {
                 const bird = birds[i];
-                bird.x -= bird.speed;
-                bird.wingPhase += 0.2;
+                bird.x -= bird.speed * step;
+                bird.wingPhase += 0.2 * step;
 
-                if (bird.x + bird.width < 0) {
+                if (bird.x + bird.width < -20) {
                     birds.splice(i, 1);
                 }
             }
 
-            // --- НЛО ---
             if (!ufo.active && distance > FINISH_DISTANCE - UFO_APPEAR_AT) {
                 ufo.active = true;
+                ufo.x = logicalWidth + 120;
             }
 
             if (ufo.active && !ufo.reached) {
-                ufo.x -= UFO_SPEED;
+                ufo.x -= UFO_SPEED * step;
 
                 if (ufo.x <= cat.x + cat.width) {
                     ufo.reached = true;
                     ufo.abducting = true;
                     abductionPhase = 0;
+                    vibrate([30, 30, 50]);
                 }
             }
 
-            if (frameCount % 30 === 0) {
-                score += 1;
-            }
+            score = Math.floor(distance / 150);
         }
 
-        // --- НЛО ---
         function drawUFO() {
             const x = ufo.x;
             const y = ufo.y;
@@ -1018,7 +1084,6 @@
             ctx.shadowBlur = 0;
         }
 
-        // --- Ёлка ---
         function drawTree(tree) {
             const x = tree.x;
             const y = tree.y;
@@ -1143,7 +1208,6 @@
             ctx.fill();
         }
 
-        // --- Платформа ---
         function drawPlatform(p) {
             const x = p.x;
             const y = p.y;
@@ -1186,7 +1250,6 @@
             }
         }
 
-        // --- Печенька ---
         function drawCookie(cookie) {
             const x = cookie.x;
             const y = cookie.y;
@@ -1304,7 +1367,6 @@
             ctx.closePath();
         }
 
-        // --- Птичка ---
         function drawBird(bird) {
             const x = bird.x;
             const y = bird.y;
@@ -1363,7 +1425,6 @@
             ctx.restore();
         }
 
-        // --- Марсик ---
         function drawCat(offsetX, offsetY, scale, rotation) {
             ctx.save();
             ctx.translate(offsetX, offsetY);
@@ -1459,7 +1520,6 @@
             ctx.arc(headX + 16, headY - 30, 4, 0, Math.PI * 2);
             ctx.fill();
 
-            // Колпак
             ctx.shadowBlur = 0;
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
@@ -1513,7 +1573,6 @@
             }
             ctx.shadowBlur = 0;
 
-            // Глаза
             ctx.shadowBlur = 10;
             ctx.shadowColor = '#00ff88';
             ctx.fillStyle = '#00ff88';
@@ -1551,44 +1610,72 @@
             ctx.restore();
         }
 
-        // --- HUD ---
         function drawHUD() {
+            const boxW = Math.min(126, Math.floor((logicalWidth - 60) * 0.28));
+            const pad = 16;
+
             ctx.save();
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
             ctx.strokeStyle = 'rgba(0, 255, 255, 0.6)';
             ctx.lineWidth = 2;
-            roundRect(15, 15, 130, 42, 21);
+            roundRect(pad, 16, boxW, 42, 21);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 20px Arial';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             ctx.shadowColor = '#00ffff';
             ctx.shadowBlur = 6;
-            ctx.fillText('⭐', 28, 37);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('⭐', pad + 12, 38);
             ctx.fillStyle = '#00ff88';
-            ctx.fillText(score, 55, 37);
+            ctx.fillText(score, pad + 39, 38);
             ctx.restore();
 
+            const barW = Math.max(90, logicalWidth - (pad + boxW) * 2 - 24);
+            const barX = (logicalWidth - barW) / 2;
+            const pct = Math.min(1, distance / FINISH_DISTANCE);
             ctx.save();
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-            ctx.strokeStyle = 'rgba(255, 200, 0, 0.6)';
-            ctx.lineWidth = 2;
-            roundRect(canvas.width - 145, 15, 130, 42, 21);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.35)';
+            ctx.lineWidth = 1.5;
+            roundRect(barX, 27, barW, 20, 10);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#ffffff';
+            if (pct > 0) {
+                const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+                grad.addColorStop(0, '#00ff88');
+                grad.addColorStop(1, '#00ffff');
+                ctx.fillStyle = grad;
+                roundRect(barX + 2, 29, Math.max(12, (barW - 4) * pct), 16, 8);
+                ctx.fill();
+            }
+            ctx.font = '15px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🛸', barX + barW - 12, 37);
+            ctx.restore();
+
+            ctx.save();
+            const rightX = logicalWidth - pad - boxW;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.strokeStyle = 'rgba(255, 200, 0, 0.6)';
+            ctx.lineWidth = 2;
+            roundRect(rightX, 16, boxW, 42, 21);
+            ctx.fill();
+            ctx.stroke();
+
             ctx.font = 'bold 20px Arial';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             ctx.shadowColor = '#ffcc00';
             ctx.shadowBlur = 6;
-            ctx.fillText('🍪', canvas.width - 132, 37);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('🍪', rightX + 12, 38);
             ctx.fillStyle = '#ffd700';
-            ctx.fillText(cookieCount, canvas.width - 105, 37);
+            ctx.fillText(cookieCount, rightX + 39, 38);
             ctx.restore();
         }
 
@@ -1606,29 +1693,26 @@
             ctx.closePath();
         }
 
-        // --- Отрисовка ---
         function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, logicalWidth, LOGICAL_HEIGHT);
 
-            // Звёзды
             ctx.fillStyle = '#ffffff';
             for (let i = 0; i < 70; i++) {
-                const x = (i * 37 + frameCount * 0.2) % canvas.width;
-                const y = (i * 23) % (GROUND_Y - 60);
-                const size = (i % 3) + 0.5;
-                ctx.globalAlpha = 0.5 + Math.sin(frameCount * 0.05 + i) * 0.3;
+                const x = (i * 53 + frameCount * 0.25) % logicalWidth;
+                const y = (i * 29) % (GROUND_Y - 60);
+                const size = (i % 3) + 0.6;
+                ctx.globalAlpha = 0.45 + Math.sin(frameCount * 0.05 + i) * 0.3;
                 ctx.fillRect(x, y, size, size);
             }
             ctx.globalAlpha = 1;
 
-            // Земля
-            ctx.fillStyle = '#2a2a4a';
-            ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+            ctx.fillStyle = 'rgba(34, 34, 68, 0.85)';
+            ctx.fillRect(0, GROUND_Y, logicalWidth, LOGICAL_HEIGHT - GROUND_Y);
             ctx.strokeStyle = '#00ffff';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.moveTo(0, GROUND_Y);
-            ctx.lineTo(canvas.width, GROUND_Y);
+            ctx.lineTo(logicalWidth, GROUND_Y);
             ctx.stroke();
 
             birds.forEach(bird => drawBird(bird));
@@ -1659,7 +1743,6 @@
                 drawCat(0, 0, 1, 0);
             }
 
-            // Частицы прыжков
             for (const part of jumpParticles) {
                 const alpha = part.life / part.maxLife;
                 ctx.fillStyle = `rgba(0, 255, 255, ${alpha * 0.8})`;
@@ -1671,82 +1754,83 @@
             }
             ctx.shadowBlur = 0;
 
-            // Индикатор двойного прыжка
             if (!ufo.abducting && cat.jumpsUsed === 1) {
                 ctx.save();
-                ctx.fillStyle = 'rgba(0, 255, 255, 0.8)';
+                ctx.fillStyle = 'rgba(0, 255, 255, 0.85)';
                 ctx.shadowColor = '#00ffff';
                 ctx.shadowBlur = 10;
                 ctx.font = 'bold 16px Arial';
                 ctx.textAlign = 'center';
-                ctx.fillText('⬆ ДВОЙНОЙ!', canvas.width / 2, GROUND_Y - 60);
+                ctx.fillText('⬆ ДВОЙНОЙ!', logicalWidth / 2, GROUND_Y - 58);
                 ctx.restore();
             }
 
             drawHUD();
 
-            // Проигрыш
             if (gameOver) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+                ctx.fillRect(0, 0, logicalWidth, LOGICAL_HEIGHT);
+                const titleSize = Math.min(44, Math.floor(logicalWidth * 0.085));
                 ctx.fillStyle = '#ff00ff';
-                ctx.font = 'bold 48px Arial';
+                ctx.font = `bold ${titleSize}px Arial`;
                 ctx.textAlign = 'center';
                 ctx.shadowColor = '#00ffff';
                 ctx.shadowBlur = 20;
-                ctx.fillText('МАРСИК ПОЙМАН', canvas.width / 2, canvas.height / 2 - 20);
-                ctx.font = '22px Arial';
+                ctx.fillText('МАРСИК ПОЙМАН', logicalWidth / 2, LOGICAL_HEIGHT / 2 - 24);
+                ctx.font = `${Math.min(22, Math.floor(logicalWidth * 0.044))}px Arial`;
                 ctx.fillStyle = '#ffffff';
-                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, canvas.width / 2, canvas.height / 2 + 30);
+                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, logicalWidth / 2, LOGICAL_HEIGHT / 2 + 28);
                 ctx.shadowBlur = 0;
             }
 
-            // Победа
             if (gameWon && abductionPhase >= 100) {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                ctx.fillRect(0, 0, logicalWidth, LOGICAL_HEIGHT);
 
                 for (let i = 0; i < 50; i++) {
-                    const confX = (i * 97 + frameCount * 1.5) % canvas.width;
-                    const confY = (i * 53 + frameCount * 2.5) % canvas.height;
+                    const confX = (i * 97 + frameCount * 1.5) % logicalWidth;
+                    const confY = (i * 53 + frameCount * 2.5) % LOGICAL_HEIGHT;
                     const confSize = 4 + (i % 3) * 2;
                     const colors = ['#ff00ff', '#00ffff', '#ffff00', '#ff0000', '#00ff88', '#ffd700'];
                     ctx.fillStyle = colors[i % colors.length];
-                    ctx.globalAlpha = 0.7;
+                    ctx.globalAlpha = 0.75;
                     ctx.fillRect(confX, confY, confSize, confSize);
                 }
                 ctx.globalAlpha = 1;
 
+                const winTitleSize = Math.min(40, Math.floor(logicalWidth * 0.078));
                 ctx.fillStyle = '#00ff88';
-                ctx.font = 'bold 44px Arial';
+                ctx.font = `bold ${winTitleSize}px Arial`;
                 ctx.textAlign = 'center';
                 ctx.shadowColor = '#00ffff';
                 ctx.shadowBlur = 25;
-                ctx.fillText('МАРСИК УСПЕЛ', canvas.width / 2, canvas.height / 2 - 70);
-                ctx.fillText('К НОВОМУ ГОДУ!', canvas.width / 2, canvas.height / 2 - 20);
+                ctx.fillText('МАРСИК УСПЕЛ', logicalWidth / 2, LOGICAL_HEIGHT / 2 - 74);
+                ctx.fillText('К НОВОМУ ГОДУ!', logicalWidth / 2, LOGICAL_HEIGHT / 2 - 24);
 
-                ctx.font = 'bold 22px Arial';
+                ctx.font = `bold ${Math.min(21, Math.floor(logicalWidth * 0.042))}px Arial`;
                 ctx.fillStyle = '#00ffff';
-                ctx.fillText('🎄 НЛО забирает Марсика 🚀', canvas.width / 2, canvas.height / 2 + 30);
-                ctx.font = '22px Arial';
+                ctx.fillText('🎄 НЛО забирает Марсика 🚀', logicalWidth / 2, LOGICAL_HEIGHT / 2 + 28);
+                ctx.font = `${Math.min(21, Math.floor(logicalWidth * 0.042))}px Arial`;
                 ctx.fillStyle = '#ffffff';
-                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, canvas.width / 2, canvas.height / 2 + 70);
+                ctx.fillText('Счёт: ' + score + '  |  Печеньки: ' + cookieCount, logicalWidth / 2, LOGICAL_HEIGHT / 2 + 68);
                 ctx.shadowBlur = 0;
             }
         }
 
-        function gameLoop() {
-            if (gameStarted && !gameOver) update();
+        function gameLoop(now) {
+            const dt = lastTime ? Math.min(now - lastTime, 50) : 16.6667;
+            lastTime = now;
+            const step = dt / 16.6667;
+
+            if (gameStarted && !gameOver) update(step);
             draw();
             requestAnimationFrame(gameLoop);
         }
 
-        // Инициализация (без автозапуска игры — ждём кнопку)
-        resetGame();
         resizeCanvas();
-        setTimeout(resizeCanvas, 50);
-        setTimeout(resizeCanvas, 300);
-        gameLoop();
+        resetGame();
+        setTimeout(resizeCanvas, 80);
+        requestAnimationFrame(gameLoop);
     </script>
 </body>
 </html>
