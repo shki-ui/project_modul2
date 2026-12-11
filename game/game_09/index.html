@@ -2,10 +2,24 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>❄️ Knife Hit — 5 раундов + БОСС + Бонусные снежинки</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
     background: #05080f;
     background-image:
       radial-gradient(circle at 20% 10%, rgba(90,180,255,0.15), transparent 50%),
@@ -13,35 +27,46 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #fff;
   }
   #gameWrap {
     position: relative;
-    width: 400px;
-    height: 700px;
+    width: 100%;
+    height: 100dvh;
     background: linear-gradient(180deg, #0a1525 0%, #142840 50%, #1e3a5a 100%);
-    border-radius: 24px;
     overflow: hidden;
-    box-shadow:
-      0 0 80px rgba(80,180,255,0.25),
-      0 20px 60px rgba(0,0,0,0.6),
-      inset 0 0 60px rgba(255,255,255,0.03);
-    border: 1px solid rgba(120,200,255,0.15);
   }
-  canvas { display: block; }
+  @media (min-width: 501px) {
+    #gameWrap {
+      width: min(420px, 95vw);
+      height: min(760px, 94dvh);
+      border-radius: 24px;
+      box-shadow:
+        0 0 80px rgba(80,180,255,0.25),
+        0 20px 60px rgba(0,0,0,0.6),
+        inset 0 0 60px rgba(255,255,255,0.03);
+      border: 1px solid rgba(120,200,255,0.15);
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
 
   #ui {
     position: absolute;
-    top: 0; left: 0; right: 0;
-    padding: 14px 16px 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 0;
     z-index: 10;
     pointer-events: none;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .hudRow {
     display: flex;
@@ -55,11 +80,11 @@
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(120,200,255,0.25);
     border-radius: 14px;
-    padding: 8px 12px;
+    padding: 7px 10px;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    font-size: clamp(11px, 3.2vw, 13px);
     color: #8fb8dc;
     box-shadow: 0 2px 12px rgba(0,0,0,0.3);
     flex: 1;
@@ -67,7 +92,7 @@
   }
   .stat b {
     color: #eaf6ff;
-    font-size: 17px;
+    font-size: clamp(15px, 4.4vw, 18px);
     font-weight: 700;
     text-shadow: 0 0 12px rgba(120,220,255,0.5);
   }
@@ -77,11 +102,12 @@
   #roundTracker {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 7px;
     margin-top: 2px;
   }
   .roundDot {
-    width: 44px;
+    flex: 1;
+    max-width: 48px;
     height: 6px;
     border-radius: 3px;
     background: rgba(120,200,255,0.15);
@@ -115,8 +141,8 @@
   @keyframes bossDotPulse { 0%,100%{opacity:1;transform:scaleY(1);} 50%{opacity:0.6;transform:scaleY(1.4);} }
 
   #bossBar {
-    margin-top: 8px;
-    padding: 8px 12px 10px;
+    margin-top: 4px;
+    padding: 7px 12px 9px;
     background: rgba(60,10,20,0.75);
     border: 1px solid rgba(255,80,100,0.5);
     border-radius: 12px;
@@ -129,169 +155,268 @@
   }
   #bossBar.show { display: flex; }
   .bossLabel {
-    font-size: 11px; font-weight: 800; letter-spacing: 3px;
-    color: #ff9aa8; text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #ff9aa8;
+    text-align: center;
     text-shadow: 0 0 12px rgba(255,80,100,0.8);
   }
   #bossSpeedLabel {
-    display: inline-block; font-size: 10px; letter-spacing: 1px;
-    padding: 1px 6px; margin-left: 6px; border-radius: 6px;
-    background: rgba(0,0,0,0.45); color: #ffd700;
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.45);
+    color: #ffd700;
     transition: color 0.2s, text-shadow 0.2s, transform 0.2s;
   }
   #bossSpeedLabel.fast { color: #ff6070; text-shadow: 0 0 10px rgba(255,60,80,0.9); transform: scale(1.08); }
   #bossSpeedLabel.slow { color: #7ee0ff; text-shadow: 0 0 10px rgba(120,220,255,0.9); }
   .bossTrack {
-    height: 10px; background: rgba(0,0,0,0.6); border-radius: 5px; overflow: hidden;
+    height: 9px;
+    background: rgba(0,0,0,0.6);
+    border-radius: 5px;
+    overflow: hidden;
     border: 1px solid rgba(255,80,100,0.4);
   }
   .bossFill {
-    height: 100%; width: 100%;
+    height: 100%;
+    width: 100%;
     background: linear-gradient(90deg, #ff3050, #ffd700);
     box-shadow: 0 0 14px rgba(255,80,100,0.9);
     transition: width 0.35s ease;
   }
 
   .fab {
-    position: absolute; bottom: 18px; z-index: 12;
-    width: 56px; height: 56px; border-radius: 18px;
+    position: absolute;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 12;
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
     border: 1px solid rgba(255,255,255,0.2);
-    cursor: pointer; font-size: 24px;
-    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: transform 0.15s, box-shadow 0.2s;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }
   #shopBtn {
-    right: 18px;
+    right: 16px;
     background: linear-gradient(135deg, rgba(255,220,90,0.25), rgba(255,180,0,0.15));
     box-shadow: 0 4px 20px rgba(255,200,0,0.25);
   }
   #wardrobeBtn {
-    right: 84px;
+    right: 80px;
     background: linear-gradient(135deg, rgba(140,220,255,0.25), rgba(60,150,220,0.15));
     box-shadow: 0 4px 20px rgba(100,200,255,0.25);
   }
   .fab:active { transform: scale(0.9); }
 
   #levelBanner {
-    position: absolute; top: 50%; left: 50%;
+    position: absolute;
+    top: 46%;
+    left: 50%;
+    width: 90%;
     transform: translate(-50%, -50%) scale(0.7);
-    font-size: 40px; font-weight: 800; color: #fff;
+    font-size: clamp(28px, 8.5vw, 40px);
+    font-weight: 800;
+    color: #fff;
     text-shadow: 0 0 40px #7ee0ff, 0 0 80px rgba(126,224,255,0.6);
-    opacity: 0; pointer-events: none; z-index: 15; text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 15;
+    text-align: center;
     letter-spacing: 1px;
     transition: opacity 0.3s, transform 0.4s cubic-bezier(.2,1.2,.4,1);
   }
   #levelBanner.bossMode { color: #ffd0d8; text-shadow: 0 0 40px #ff3050, 0 0 80px rgba(255,40,80,0.7); }
   #levelBanner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #levelBanner small {
-    display: block; font-size: 15px; font-weight: 500; color: #a0e8ff;
-    margin-top: 8px; letter-spacing: 0.5px;
+    display: block;
+    font-size: clamp(13px, 3.8vw, 15px);
+    font-weight: 500;
+    color: #a0e8ff;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
     text-shadow: 0 0 12px rgba(120,220,255,0.6);
   }
   #levelBanner.bossMode small { color: #ffc0c8; text-shadow: 0 0 12px rgba(255,80,100,0.6); }
 
   #overlay {
-    position: absolute; inset: 0;
+    position: absolute;
+    inset: 0;
     background: linear-gradient(180deg, rgba(5,12,22,0.94), rgba(8,20,40,0.96));
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    z-index: 30; text-align: center; padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    text-align: center;
+    padding: calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
   #overlay.hidden { display: none; }
   #overlay h1 {
-    font-size: 30px; font-weight: 800; letter-spacing: 1px;
+    font-size: clamp(24px, 7.2vw, 30px);
+    font-weight: 800;
+    letter-spacing: 0.5px;
     margin-bottom: 6px;
     background: linear-gradient(180deg, #ffffff, #7ecfff);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-    line-height: 1.15;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
   }
   #overlay h1.bossWin {
     background: linear-gradient(180deg, #ffe8a0, #ff3050);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
   #overlay .subtitle {
-    font-size: 12px; color: #7a9ec0; letter-spacing: 2px;
-    text-transform: uppercase; margin-bottom: 22px; font-weight: 600;
+    font-size: 11px;
+    color: #7a9ec0;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    font-weight: 600;
   }
   #overlay p {
-    font-size: 14px; color: #a8c4dc; margin-bottom: 24px;
-    line-height: 1.7; max-width: 310px;
+    font-size: clamp(13px, 3.8vw, 15px);
+    color: #a8c4dc;
+    margin-bottom: 24px;
+    line-height: 1.65;
+    max-width: 320px;
   }
   .btnPrimary {
-    padding: 14px 42px; font-size: 16px; font-weight: 700; letter-spacing: 0.5px;
+    padding: 15px 38px;
+    font-size: clamp(15px, 4.2vw, 17px);
+    font-weight: 700;
+    letter-spacing: 0.5px;
     color: #041220;
     background: linear-gradient(180deg, #b8ecff, #4ab8e8);
-    border: none; border-radius: 14px; cursor: pointer;
+    border: none;
+    border-radius: 15px;
+    cursor: pointer;
     box-shadow: 0 6px 24px rgba(74,184,232,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
     transition: transform 0.1s, box-shadow 0.2s;
   }
   .btnPrimary:hover { box-shadow: 0 8px 32px rgba(74,184,232,0.6), inset 0 1px 0 rgba(255,255,255,0.5); }
-  .btnPrimary:active { transform: scale(0.96); }
+  .btnPrimary:active { transform: scale(0.95); }
 
   .panel {
-    position: absolute; inset: 0;
+    position: absolute;
+    inset: 0;
     background: linear-gradient(180deg, rgba(6,14,26,0.98), rgba(10,24,44,0.98));
-    z-index: 40; display: none; flex-direction: column;
-    padding: 18px 16px;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
   }
-  .panel.open { display: flex; animation: panelIn 0.3s ease; }
+  .panel.open { display: flex; animation: panelIn 0.25s ease; }
   @keyframes panelIn { from{opacity:0;transform:scale(0.96);} to{opacity:1;transform:scale(1);} }
   .panelHeader {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
   }
   .panelHeader h2 {
-    font-size: 22px; color: #eaf6ff; font-weight: 700;
-    letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px;
+    font-size: clamp(19px, 5.5vw, 22px);
+    color: #eaf6ff;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .panelHeader h2 .coinsTag {
-    font-size: 13px; color: #ffd94a; font-weight: 700;
-    background: rgba(255,215,0,0.1); border: 1px solid rgba(255,215,0,0.3);
-    padding: 4px 10px; border-radius: 10px;
+    font-size: 13px;
+    color: #ffd94a;
+    font-weight: 700;
+    background: rgba(255,215,0,0.1);
+    border: 1px solid rgba(255,215,0,0.3);
+    padding: 4px 10px;
+    border-radius: 10px;
   }
   .closeBtn {
-    background: rgba(255,80,80,0.15); border: 1px solid rgba(255,120,120,0.35);
-    color: #ffb0b0; width: 36px; height: 36px; border-radius: 12px;
-    font-size: 16px; cursor: pointer; transition: all 0.15s;
+    background: rgba(255,80,80,0.15);
+    border: 1px solid rgba(255,120,120,0.35);
+    color: #ffb0b0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 17px;
+    cursor: pointer;
+    transition: all 0.15s;
   }
   .closeBtn:active { transform: scale(0.9); }
 
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
   .tab {
-    flex: 1; padding: 10px 4px;
+    flex: 1;
+    padding: 11px 4px;
     background: rgba(30,60,100,0.3);
     border: 1px solid rgba(120,200,255,0.2);
-    border-radius: 12px; color: #8fb8dc; font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.2s; text-align: center;
+    border-radius: 12px;
+    color: #8fb8dc;
+    font-size: clamp(11px, 3.3vw, 13px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
   }
   .tab.active {
     background: linear-gradient(180deg, #b8ecff, #4ab8e8);
-    color: #041220; border-color: transparent;
+    color: #041220;
+    border-color: transparent;
     box-shadow: 0 4px 16px rgba(74,184,232,0.4);
   }
 
   .itemsGrid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-    overflow-y: auto; flex: 1; padding-right: 4px; align-content: start;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1;
+    padding-right: 2px;
+    align-content: start;
   }
-  .itemsGrid::-webkit-scrollbar { width: 6px; }
+  @media (max-width: 340px) {
+    .itemsGrid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .itemsGrid::-webkit-scrollbar { width: 5px; }
   .itemsGrid::-webkit-scrollbar-thumb { background: rgba(120,200,255,0.5); border-radius: 3px; }
   .itemsGrid::-webkit-scrollbar-track { background: transparent; }
 
   .itemCard {
-    aspect-ratio: 1; border-radius: 14px;
+    aspect-ratio: 1;
+    border-radius: 14px;
     border: 1.5px solid rgba(120,200,255,0.2);
     background: rgba(20,40,70,0.5);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    cursor: pointer; position: relative; overflow: hidden;
-    transition: all 0.2s; padding: 6px; min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.18s;
+    padding: 6px;
+    min-height: 94px;
   }
-  .itemCard:hover { border-color: rgba(150,230,255,0.6); transform: translateY(-2px); }
+  .itemCard:active { transform: scale(0.96); }
   .itemCard.equipped {
     border-color: #7ee0ff;
     box-shadow: 0 0 20px rgba(100,220,255,0.5), inset 0 0 20px rgba(100,220,255,0.15);
@@ -300,51 +425,87 @@
   .itemCard.locked { opacity: 0.55; cursor: not-allowed; }
   .itemCard.locked::after { content: '🔒'; position: absolute; top: 6px; right: 8px; font-size: 12px; }
   .itemPreview {
-    width: 60%; height: 55%; border-radius: 50%; margin-bottom: 4px;
-    display: flex; align-items: center; justify-content: center; font-size: 24px;
+    width: 56%;
+    height: 52%;
+    border-radius: 50%;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
   }
   .itemName { font-size: 10px; color: #b8d0e8; text-align: center; line-height: 1.2; font-weight: 500; }
-  .itemPrice { font-size: 10px; color: #ffd94a; font-weight: 700; margin-top: 2px; }
+  .itemPrice { font-size: 11px; color: #ffd94a; font-weight: 700; margin-top: 2px; }
 
   #bonusGame {
-    position: absolute; inset: 0;
-    background: rgba(5,12,22,0.97); z-index: 50;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px;
+    position: absolute;
+    inset: 0;
+    background: rgba(5,12,22,0.97);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     text-align: center;
   }
-  #bonusGame.open { display: flex; animation: panelIn 0.3s ease; }
+  #bonusGame.open { display: flex; animation: panelIn 0.25s ease; }
   #bonusGame h2 {
-    font-size: 24px; color: #eaf6ff; margin-bottom: 8px;
+    font-size: clamp(21px, 6vw, 24px);
+    color: #eaf6ff;
+    margin-bottom: 8px;
     text-shadow: 0 0 24px rgba(120,220,255,0.6);
   }
   .bonusDesc {
-    font-size: 13px; color: #8fb8dc; margin-bottom: 20px;
-    line-height: 1.6; max-width: 320px; min-height: 44px;
+    font-size: clamp(12px, 3.6vw, 14px);
+    color: #8fb8dc;
+    margin-bottom: 18px;
+    line-height: 1.55;
+    max-width: 320px;
+    min-height: 42px;
   }
   #bonusArea {
-    width: 300px; height: 300px; position: relative;
-    background: rgba(20,40,70,0.4); border-radius: 18px;
-    border: 1px solid rgba(120,200,255,0.25); overflow: hidden;
+    width: min(300px, calc(100vw - 44px));
+    height: min(300px, calc(100vw - 44px));
+    position: relative;
+    background: rgba(20,40,70,0.4);
+    border-radius: 18px;
+    border: 1px solid rgba(120,200,255,0.25);
+    overflow: hidden;
   }
   #bonusFooter {
-    margin-top: 18px; font-size: 14px; color: #a0e8ff;
-    min-height: 44px; display: flex; align-items: center; justify-content: center;
-    gap: 14px; flex-wrap: wrap;
+    margin-top: 16px;
+    font-size: 14px;
+    color: #a0e8ff;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
   }
 
   .snowflake-bg {
-    position: absolute; color: rgba(200,230,255,0.5);
-    pointer-events: none; animation: fall linear infinite; z-index: 1;
+    position: absolute;
+    color: rgba(200,230,255,0.45);
+    pointer-events: none;
+    animation: fall linear infinite;
+    z-index: 1;
   }
-  @keyframes fall { to { transform: translateY(720px) rotate(360deg); } }
+  @keyframes fall { to { transform: translateY(105dvh) rotate(360deg); } }
 
   .bonusTarget {
-    position: absolute; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 28px; cursor: pointer; user-select: none;
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
     transition: transform 0.1s;
     animation: pulse 0.8s ease-in-out infinite alternate;
   }
@@ -354,7 +515,7 @@
 </head>
 <body>
 <div id="gameWrap">
-  <canvas id="game" width="400" height="700"></canvas>
+  <canvas id="game"></canvas>
 
   <div id="ui">
     <div class="hudRow">
@@ -411,7 +572,7 @@
   <div id="overlay">
     <h1>❄️ ЛЕДЯНОЙ ШТОРМ</h1>
     <div class="subtitle">5 раундов • финальный босс</div>
-    <p>Кликай или жми пробел, чтобы бросать снаряды.<br>
+    <p>Нажимай на экран или пробел, чтобы бросать снаряды.<br>
     Попадай в <b style="color:#ffd94a">золотые снежинки</b> на шаре — <b style="color:#ffd94a">+5 🪙</b> за каждую!<br>
     Пройди <b style="color:#7ee0ff">4 раунда</b> и одолей <b style="color:#ff6070">БОССА</b>!</p>
     <button class="btnPrimary" id="startBtn">❄️ Начать игру</button>
@@ -419,9 +580,13 @@
 </div>
 
 <script>
+const gameWrap = document.getElementById('gameWrap');
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const W = 400, H = 700;
+
+let W = 400;
+let H = 700;
+let dpr = 1;
 
 const scoreEl = document.getElementById('score');
 const knivesEl = document.getElementById('knives');
@@ -450,7 +615,6 @@ const bonusDesc = document.getElementById('bonusDesc');
 const bonusArea = document.getElementById('bonusArea');
 const bonusFooter = document.getElementById('bonusFooter');
 
-// ============ КОНФИГ ============
 const TOTAL_ROUNDS = 5;
 const ROUND_CONFIG = [
   { speed: 0.032, barriers: 1, knives: 6,  barrierWidth: 0.26, flakeCount: 3 },
@@ -470,11 +634,10 @@ const BOSS_SPEED_MAX = 1.85;
 const BOSS_PHASE_MIN = 1.2;
 const BOSS_PHASE_MAX = 3.0;
 
-// Бонусные снежинки на шаре
 const BALL_FLAKE_BONUS_COINS = 5;
 const BALL_FLAKE_BONUS_SCORE = 2;
-const BALL_FLAKE_ANGLE_THRESHOLD = 0.18; // радианы
-const BALL_FLAKE_RESPAWN_DELAY = 400; // мс
+const BALL_FLAKE_ANGLE_THRESHOLD = 0.18;
+const BALL_FLAKE_RESPAWN_DELAY = 400;
 
 const WEAPONS = [
   { id: 'icicle', name: 'Сосулька', price: 0, speed: 16, unlocked: true },
@@ -535,11 +698,14 @@ try {
     cosmeticsState.equippedStyle = parsed.equippedStyle || 'style_none';
     cosmeticsState.equippedWeapon = parsed.equippedWeapon || 'icicle';
   }
-} catch(e) { console.warn('save load error', e); }
+} catch (e) {}
 
 function saveCosmetics() {
   const data = {
-    backgrounds: {}, balls: {}, styles: {}, weapons: {},
+    backgrounds: {},
+    balls: {},
+    styles: {},
+    weapons: {},
     coins: cosmeticsState.coins,
     equippedBg: cosmeticsState.equippedBg,
     equippedBall: cosmeticsState.equippedBall,
@@ -550,7 +716,7 @@ function saveCosmetics() {
   COSMETICS.balls.forEach(b => data.balls[b.id] = b.unlocked);
   COSMETICS.styles.forEach(b => data.styles[b.id] = b.unlocked);
   WEAPONS.forEach(b => data.weapons[b.id] = b.unlocked);
-  try { localStorage.setItem('knifeHitSave_v3', JSON.stringify(data)); } catch(e) {}
+  try { localStorage.setItem('knifeHitSave_v3', JSON.stringify(data)); } catch (e) {}
   coinsEl.textContent = cosmeticsState.coins;
   shopCoins.textContent = cosmeticsState.coins;
 }
@@ -561,7 +727,49 @@ function getEquippedStyle() { return COSMETICS.styles.find(b => b.id === cosmeti
 function getEquippedWeapon() { return WEAPONS.find(b => b.id === cosmeticsState.equippedWeapon) || WEAPONS[0]; }
 function addCoins(n) { cosmeticsState.coins += n; saveCosmetics(); }
 
-// ================= ШКАФ =================
+function vibrate(pattern) {
+  if (navigator.vibrate) {
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+}
+
+let state = {};
+
+function getLayoutMetrics() {
+  const scale = Math.max(0.75, Math.min(W / 400, H / 700));
+  return {
+    scale,
+    targetX: W / 2,
+    targetY: Math.round(H * 0.44),
+    targetR: Math.round(90 * scale),
+    knifeStartY: Math.round(H - Math.max(105, H * 0.16)),
+  };
+}
+
+function resizeCanvas() {
+  W = gameWrap.clientWidth || 400;
+  H = gameWrap.clientHeight || 700;
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const m = getLayoutMetrics();
+  if (state) {
+    state.scale = m.scale;
+    state.targetX = m.targetX;
+    state.targetY = m.targetY;
+    state.targetR = m.targetR;
+    state.knifeStartY = m.knifeStartY;
+    if (state.flyingKnife) {
+      state.flyingKnife.x = W / 2;
+    }
+  }
+  if (!state || !state.running) {
+    renderStaticFrame();
+  }
+}
+
 let currentTab = 'bg';
 function renderWardrobe() {
   itemsGrid.innerHTML = '';
@@ -599,6 +807,7 @@ function renderWardrobe() {
       else cosmeticsState.equippedStyle = item.id;
       saveCosmetics();
       renderWardrobe();
+      if (!state.running) renderStaticFrame();
     };
     itemsGrid.appendChild(card);
   });
@@ -613,10 +822,13 @@ tabsEls.forEach(t => {
   };
 });
 
-wardrobeBtn.onclick = () => { renderWardrobe(); wardrobe.classList.add('open'); };
+wardrobeBtn.onclick = (e) => {
+  e.stopPropagation();
+  renderWardrobe();
+  wardrobe.classList.add('open');
+};
 closeWardrobe.onclick = () => wardrobe.classList.remove('open');
 
-// ================= МАГАЗИН =================
 function renderShop() {
   shopCoins.textContent = cosmeticsState.coins;
   shopGrid.innerHTML = '';
@@ -643,7 +855,9 @@ function renderShop() {
     else if (w.id === cosmeticsState.equippedWeapon) price.textContent = '✓ Надето';
     else price.textContent = 'Надеть';
 
-    card.appendChild(preview); card.appendChild(name); card.appendChild(price);
+    card.appendChild(preview);
+    card.appendChild(name);
+    card.appendChild(price);
 
     card.onclick = () => {
       if (!w.unlocked) {
@@ -653,6 +867,7 @@ function renderShop() {
           cosmeticsState.equippedWeapon = w.id;
           saveCosmetics();
           renderShop();
+          vibrate(25);
         }
       } else {
         cosmeticsState.equippedWeapon = w.id;
@@ -664,10 +879,13 @@ function renderShop() {
   });
 }
 
-shopBtn.onclick = () => { renderShop(); shop.classList.add('open'); };
+shopBtn.onclick = (e) => {
+  e.stopPropagation();
+  renderShop();
+  shop.classList.add('open');
+};
 closeShop.onclick = () => shop.classList.remove('open');
 
-// ================= БОНУСНЫЕ ИГРЫ =================
 let bonusState = null;
 
 function rollBonus() {
@@ -686,9 +904,12 @@ function startBonusGame() {
   bonusGame.classList.add('open');
   bonusArea.innerHTML = '';
   bonusFooter.innerHTML = '';
-  bonusArea.style.display = ''; bonusArea.style.flexDirection = '';
-  bonusArea.style.justifyContent = ''; bonusArea.style.alignItems = '';
-  bonusArea.style.padding = ''; bonusArea.style.gap = '';
+  bonusArea.style.display = '';
+  bonusArea.style.flexDirection = '';
+  bonusArea.style.justifyContent = '';
+  bonusArea.style.alignItems = '';
+  bonusArea.style.padding = '';
+  bonusArea.style.gap = '';
   if (type === 'pop') startPopGame();
   else if (type === 'catch') startCatchGame();
   else startGuessGame();
@@ -708,6 +929,7 @@ function finishBonusGame(won) {
   stopBonusTimers();
 
   if (won) {
+    vibrate([30, 40, 50]);
     if (Math.random() < 0.5) {
       const lockedBg = COSMETICS.backgrounds.filter(b => !b.unlocked);
       const lockedBall = COSMETICS.balls.filter(b => !b.unlocked);
@@ -740,7 +962,7 @@ function finishBonusGame(won) {
   }
 
   bonusArea.innerHTML = '';
-  bonusFooter.innerHTML = '<button id="bonusContinue" class="btnPrimary" style="padding:10px 28px;font-size:15px">Продолжить</button>';
+  bonusFooter.innerHTML = '<button id="bonusContinue" class="btnPrimary" style="padding:12px 32px;font-size:15px">Продолжить</button>';
   document.getElementById('bonusContinue').onclick = () => {
     bonusGame.classList.remove('open');
     bonusGame.dataset.finished = '0';
@@ -750,8 +972,12 @@ function finishBonusGame(won) {
 
 function startPopGame() {
   bonusTitle.textContent = '🎈 Лопни шары!';
-  bonusDesc.textContent = 'Успей кликнуть по 5 шарам за 6 секунд!';
-  let popped = 0; const target = 5; const timeLimit = 6000; const startTime = Date.now();
+  bonusDesc.textContent = 'Успей нажать на 5 шаров за 6 секунд!';
+  let popped = 0;
+  const target = 5;
+  const timeLimit = 6000;
+  const startTime = Date.now();
+  const areaSize = bonusArea.clientWidth || 280;
 
   const counterSpan = document.createElement('span');
   counterSpan.id = 'popCounter';
@@ -771,15 +997,20 @@ function startPopGame() {
     if (Date.now() - startTime > timeLimit) return;
     const ball = document.createElement('div');
     ball.className = 'bonusTarget';
-    const size = 50 + Math.random() * 20;
-    ball.style.width = size + 'px'; ball.style.height = size + 'px';
-    ball.style.left = (Math.random() * (300 - size)) + 'px';
-    ball.style.top = (Math.random() * (300 - size)) + 'px';
-    ball.style.background = `radial-gradient(circle at 35% 35%, ${['#ff6b6b','#ffd700','#4ab8e8','#2ab850','#8a4ae8'][popped%5]}, rgba(0,0,0,0.3))`;
-    ball.onclick = () => {
+    const size = Math.round(areaSize * 0.18 + Math.random() * 16);
+    ball.style.width = size + 'px';
+    ball.style.height = size + 'px';
+    ball.style.left = Math.max(0, Math.random() * (areaSize - size)) + 'px';
+    ball.style.top = Math.max(0, Math.random() * (areaSize - size)) + 'px';
+    ball.style.background = `radial-gradient(circle at 35% 35%, ${['#ff6b6b','#ffd700','#4ab8e8','#2ab850','#8a4ae8'][popped % 5]}, rgba(0,0,0,0.3))`;
+    ball.onpointerdown = (e) => {
+      e.preventDefault();
       if (bonusGame.dataset.finished === '1') return;
-      popped++; ball.remove();
-      if (popped >= target) finishBonusGame(true); else spawnBall();
+      vibrate(15);
+      popped++;
+      ball.remove();
+      if (popped >= target) finishBonusGame(true);
+      else spawnBall();
     };
     bonusArea.appendChild(ball);
   }
@@ -789,8 +1020,13 @@ function startPopGame() {
 
 function startCatchGame() {
   bonusTitle.textContent = '🧊 Поймай сосульку!';
-  bonusDesc.textContent = 'Кликни по сосульке 5 раз, но она движется!';
-  let clicks = 0; const target = 5;
+  bonusDesc.textContent = 'Нажми на сосульку 5 раз, но она движется!';
+  let clicks = 0;
+  const target = 5;
+  const areaSize = bonusArea.clientWidth || 280;
+  const targetSize = 62;
+  const maxPos = Math.max(20, areaSize - targetSize - 10);
+
   const counterSpan = document.createElement('span');
   counterSpan.id = 'catchCounter';
   counterSpan.textContent = `0 / ${target}`;
@@ -798,22 +1034,31 @@ function startCatchGame() {
 
   const icicle = document.createElement('div');
   icicle.className = 'bonusTarget';
-  icicle.style.width = '60px'; icicle.style.height = '60px';
+  icicle.style.width = targetSize + 'px';
+  icicle.style.height = targetSize + 'px';
   icicle.style.background = 'radial-gradient(circle at 35% 35%, #a0e8ff, #4ab8e8)';
-  icicle.textContent = '🧊'; icicle.style.fontSize = '32px';
-  icicle.style.transition = 'left 0.3s ease, top 0.3s ease';
-  icicle.style.left = '120px'; icicle.style.top = '120px';
+  icicle.textContent = '🧊';
+  icicle.style.fontSize = '32px';
+  icicle.style.transition = 'left 0.28s ease, top 0.28s ease';
+  icicle.style.left = Math.round(maxPos / 2) + 'px';
+  icicle.style.top = Math.round(maxPos / 2) + 'px';
   icicle.style.animation = 'none';
 
   function moveIcicle() {
-    icicle.style.left = (Math.random() * 220) + 'px';
-    icicle.style.top = (Math.random() * 220) + 'px';
+    icicle.style.left = Math.round(Math.random() * maxPos) + 'px';
+    icicle.style.top = Math.round(Math.random() * maxPos) + 'px';
   }
-  icicle.onclick = () => {
+  icicle.onpointerdown = (e) => {
+    e.preventDefault();
     if (bonusGame.dataset.finished === '1') return;
+    vibrate(15);
     clicks++;
     counterSpan.textContent = `${clicks} / ${target}`;
-    if (clicks >= target) { icicle.remove(); finishBonusGame(true); return; }
+    if (clicks >= target) {
+      icicle.remove();
+      finishBonusGame(true);
+      return;
+    }
     moveIcicle();
   };
   bonusArea.appendChild(icicle);
@@ -829,25 +1074,36 @@ function startGuessGame() {
   bonusTitle.textContent = '🎁 Найди подарок!';
   bonusDesc.textContent = 'Выбери один из трёх сундуков — в одном приз!';
   bonusFooter.textContent = 'Нажми на сундук';
+  const areaSize = bonusArea.clientWidth || 280;
+  const chestSize = Math.min(80, Math.floor((areaSize - 44) / 3));
+
   bonusArea.style.display = 'flex';
   bonusArea.style.flexDirection = 'row';
   bonusArea.style.justifyContent = 'space-around';
   bonusArea.style.alignItems = 'center';
-  bonusArea.style.padding = '20px';
-  bonusArea.style.gap = '10px';
+  bonusArea.style.padding = '12px';
+  bonusArea.style.gap = '8px';
+
   const winner = Math.floor(Math.random() * 3);
   for (let i = 0; i < 3; i++) {
     const chest = document.createElement('div');
     chest.className = 'bonusTarget';
-    chest.style.width = '80px'; chest.style.height = '80px';
+    chest.style.position = 'relative';
+    chest.style.width = chestSize + 'px';
+    chest.style.height = chestSize + 'px';
     chest.style.background = 'radial-gradient(circle at 35% 35%, #ffd700, #8a6a00)';
-    chest.textContent = '🎁'; chest.style.fontSize = '40px';
+    chest.textContent = '🎁';
+    chest.style.fontSize = Math.round(chestSize * 0.5) + 'px';
     chest.style.animation = 'none';
-    chest.onclick = () => {
+    chest.onpointerdown = (e) => {
+      e.preventDefault();
       if (bonusGame.dataset.finished === '1') return;
-      bonusArea.querySelectorAll('.bonusTarget').forEach(c => c.onclick = null);
-      if (i === winner) { chest.textContent = '🎉'; finishBonusGame(true); }
-      else {
+      vibrate(20);
+      bonusArea.querySelectorAll('.bonusTarget').forEach(c => c.onpointerdown = null);
+      if (i === winner) {
+        chest.textContent = '🎉';
+        finishBonusGame(true);
+      } else {
         chest.textContent = '💨';
         const t = setTimeout(() => finishBonusGame(false), 400);
         bonusState = { timeouts: [t] };
@@ -857,20 +1113,17 @@ function startGuessGame() {
   }
 }
 
-// ================= ИГРА =================
-let state = {};
-
 function createSnow() {
   for (let i = 0; i < 30; i++) {
     const s = document.createElement('div');
     s.className = 'snowflake-bg';
-    s.textContent = ['❄','❅','❆','•'][Math.floor(Math.random()*4)];
-    s.style.left = Math.random()*100 + '%';
+    s.textContent = ['❄', '❅', '❆', '•'][Math.floor(Math.random() * 4)];
+    s.style.left = Math.random() * 100 + '%';
     s.style.top = '-30px';
-    s.style.fontSize = (8 + Math.random()*14) + 'px';
-    s.style.animationDuration = (6 + Math.random()*8) + 's';
-    s.style.animationDelay = (-Math.random()*10) + 's';
-    document.getElementById('gameWrap').appendChild(s);
+    s.style.fontSize = (8 + Math.random() * 14) + 'px';
+    s.style.animationDuration = (6 + Math.random() * 8) + 's';
+    s.style.animationDelay = (-Math.random() * 10) + 's';
+    gameWrap.appendChild(s);
   }
 }
 createSnow();
@@ -888,7 +1141,6 @@ function generateBarriers(round) {
   return barriers;
 }
 
-// ===== Бонусные снежинки на шаре =====
 function makeBallSnowflake(existing) {
   let angle, attempts = 0;
   do {
@@ -903,11 +1155,11 @@ function makeBallSnowflake(existing) {
 
   return {
     angle,
-    radius: 0.70 + Math.random() * 0.10, // 0.70–0.80 R
+    radius: 0.70 + Math.random() * 0.10,
     rot: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() - 0.5) * 0.03,
     alive: true,
-    size: 0.18 + Math.random() * 0.04, // доля R
+    size: 0.18 + Math.random() * 0.04,
     pulse: Math.random() * Math.PI * 2,
   };
 }
@@ -944,19 +1196,34 @@ function updateRoundTracker() {
 
 function startGame() {
   const cfg = ROUND_CONFIG[0];
+  const m = getLayoutMetrics();
   state = {
-    running: true, score: 0, round: 1,
+    running: true,
+    score: 0,
+    round: 1,
     victory: false,
-    isBoss: false, bossTotal: 0,
-    bossSpeedMult: 1, bossSpeedTarget: 1, bossSpeedTimer: 0,
+    isBoss: false,
+    bossTotal: 0,
+    bossSpeedMult: 1,
+    bossSpeedTarget: 1,
+    bossSpeedTimer: 0,
     knivesPerRound: cfg.knives,
     knivesLeft: cfg.knives,
-    angle: 0, speed: cfg.speed,
-    targetR: 90, targetX: W/2, targetY: 320,
-    stuckKnives: [], barriers: generateBarriers(1),
+    angle: 0,
+    speed: cfg.speed,
+    scale: m.scale,
+    targetR: m.targetR,
+    targetX: m.targetX,
+    targetY: m.targetY,
+    knifeStartY: m.knifeStartY,
+    stuckKnives: [],
+    barriers: generateBarriers(1),
     ballSnowflakes: generateBallSnowflakes(1),
-    flyingKnife: null, gameOver: false, shake: 0,
-    particles: [], roundTransition: false,
+    flyingKnife: null,
+    gameOver: false,
+    shake: 0,
+    particles: [],
+    roundTransition: false,
     flashBarrier: 0,
     snowflakes: [],
     snowflakeTimer: 1.5,
@@ -1045,6 +1312,7 @@ function victory() {
   state.roundTransition = true;
   updateRoundTracker();
   bossBar.classList.remove('show');
+  vibrate([40, 60, 40, 60, 80]);
 
   const bonus = beatBoss ? 50 : 25;
   addCoins(bonus);
@@ -1053,7 +1321,7 @@ function victory() {
     overlay.innerHTML = `
       <h1 class="${beatBoss ? 'bossWin' : ''}">${beatBoss ? '👑 БОСС ПОВЕРЖЕН!' : '🏆 ПОБЕДА!'}</h1>
       <div class="subtitle">${beatBoss ? 'Финальный босс пал' : 'Все раунды пройдены'}</div>
-      <p style="font-size:38px;margin-bottom:10px;letter-spacing:8px">${beatBoss ? '👑 ⚔️ 🏆' : '⭐ ⭐ ⭐'}</p>
+      <p style="font-size:36px;margin-bottom:10px;letter-spacing:8px">${beatBoss ? '👑 ⚔️ 🏆' : '⭐ ⭐ ⭐'}</p>
       <p>Очки: <b style="color:#7ee0ff;font-size:22px">${state.score}</b><br>
       Бонус за прохождение: <b style="color:#ffd700">🪙 +${bonus}</b><br>
       Всего монет: <b style="color:#ffd700">🪙 ${cosmeticsState.coins}</b></p>
@@ -1066,12 +1334,18 @@ function victory() {
 
 function throwKnife() {
   if (!state.running || state.gameOver || state.roundTransition) return;
-  if (bonusGame.classList.contains('open')) return;
+  if (bonusGame.classList.contains('open') || wardrobe.classList.contains('open') || shop.classList.contains('open')) return;
   if (state.flyingKnife) return;
   if (state.knivesLeft <= 0) return;
   state.knivesLeft--;
   const weapon = getEquippedWeapon();
-  state.flyingKnife = { x: W/2, y: H - 120, vy: -weapon.speed, weaponId: weapon.id };
+  const speedScale = Math.max(0.85, H / 700);
+  state.flyingKnife = {
+    x: W / 2,
+    y: state.knifeStartY,
+    vy: -weapon.speed * speedScale,
+    weaponId: weapon.id
+  };
   updateHUD();
 }
 
@@ -1080,8 +1354,8 @@ function isInBarrier(normalizedAngle) {
     const halfWidth = (b.width * BARRIER_HITBOX_SCALE) / 2;
     const bStart = b.angle - halfWidth;
     const bEnd = b.angle + halfWidth;
-    const nStart = ((bStart % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
-    const nEnd = ((bEnd % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+    const nStart = ((bStart % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const nEnd = ((bEnd % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     let inBarrier;
     if (nStart <= nEnd) inBarrier = normalizedAngle >= nStart && normalizedAngle <= nEnd;
     else inBarrier = normalizedAngle >= nStart || normalizedAngle <= nEnd;
@@ -1094,12 +1368,12 @@ function trySpawnSnowflake() {
   if (state.snowflakes.length >= 3) return;
   if (state.roundTransition) return;
   const angle = Math.random() * Math.PI * 2;
-  const distance = 220 + Math.random() * 50;
+  const distance = (220 + Math.random() * 50) * state.scale;
   state.snowflakes.push({
     id: Math.random(),
     angleFromCenter: angle,
     distance: distance,
-    speed: 0.8 + Math.random() * 0.5,
+    speed: (0.8 + Math.random() * 0.5) * state.scale,
     rot: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() - 0.5) * 0.06,
     alive: true,
@@ -1116,27 +1390,28 @@ function getSnowflakePos(sf) {
 function checkHit() {
   const fk = state.flyingKnife;
   if (!fk) return;
+  const s = state.scale;
 
-  // 1) Летающие снежинки (вне шара) — +3 монеты
   for (let i = 0; i < state.snowflakes.length; i++) {
     const sf = state.snowflakes[i];
     if (!sf.alive) continue;
     const pos = getSnowflakePos(sf);
     const dxs = fk.x - pos.x;
     const dys = fk.y - pos.y;
-    if (Math.sqrt(dxs*dxs + dys*dys) < 24) {
+    if (Math.sqrt(dxs * dxs + dys * dys) < 24 * s) {
       sf.alive = false;
       addCoins(3);
+      vibrate(25);
       state.coinPopups.push({ x: pos.x, y: pos.y, text: '+3 🪙', life: 1 });
       for (let j = 0; j < 15; j++) {
         state.particles.push({
           x: pos.x, y: pos.y,
-          vx: (Math.random()-0.5) * 8,
-          vy: (Math.random()-0.5) * 8,
-          life: 1, size: 2 + Math.random()*3,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() - 0.5) * 8,
+          life: 1, size: (2 + Math.random() * 3) * s,
           color: '#e0f6ff', isShard: true,
           rot: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random()-0.5) * 0.4,
+          rotSpeed: (Math.random() - 0.5) * 0.4,
         });
       }
       state.snowflakes.splice(i, 1);
@@ -1149,31 +1424,28 @@ function checkHit() {
     }
   }
 
-  // 2) Перегородки
   const dx = fk.x - state.targetX;
   const dy = fk.y - state.targetY;
-  const dist = Math.sqrt(dx*dx + dy*dy);
-  const barrierReach = state.targetR + BARRIER_HITBOX_RADIUS_EXTRA;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const barrierReach = state.targetR + BARRIER_HITBOX_RADIUS_EXTRA * s;
   const hitAngle = Math.atan2(dy, dx);
   const localAngle = hitAngle - state.angle;
-  const norm = ((localAngle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+  const norm = ((localAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 
-  if (dist <= barrierReach + 4 && fk.vy < 0) {
+  if (dist <= barrierReach + 4 * s && fk.vy < 0) {
     const hitBarrier = isInBarrier(norm);
     if (hitBarrier) { gameOver('barrier', localAngle, hitBarrier); return; }
   }
 
-  // 3) Шар / босс
-  if (dist <= state.targetR + 4 && fk.vy < 0) {
-    // Проверка столкновения с уже воткнутыми ножами
+  if (dist <= state.targetR + 4 * s && fk.vy < 0) {
     for (const k of state.stuckKnives) {
-      let kN = ((k.angle % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+      let kN = ((k.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       let diff = Math.abs(norm - kN);
-      diff = Math.min(diff, Math.PI*2 - diff);
+      diff = Math.min(diff, Math.PI * 2 - diff);
       if (diff < 0.13) { gameOver('knife', localAngle); return; }
     }
 
-    // Проверка бонусной снежинки на шаре
+    let hitBonusFlake = false;
     if (!state.isBoss && state.ballSnowflakes && state.ballSnowflakes.length > 0) {
       for (const sf of state.ballSnowflakes) {
         if (!sf.alive) continue;
@@ -1181,50 +1453,49 @@ function checkHit() {
         diff = Math.min(diff, Math.PI * 2 - diff);
         if (diff < BALL_FLAKE_ANGLE_THRESHOLD) {
           sf.alive = false;
+          hitBonusFlake = true;
           addCoins(BALL_FLAKE_BONUS_COINS);
           state.score += BALL_FLAKE_BONUS_SCORE;
 
-          // Мировые координаты снежинки для эффектов
           const flakeWorldAngle = sf.angle + state.angle;
           const flakeRad = state.targetR * sf.radius;
           const wx = state.targetX + Math.cos(flakeWorldAngle) * flakeRad;
           const wy = state.targetY + Math.sin(flakeWorldAngle) * flakeRad;
 
           state.coinPopups.push({
-            x: wx, y: wy,
+            x: wx,
+            y: wy,
             text: `+${BALL_FLAKE_BONUS_COINS} 🪙`,
             life: 1.3
           });
 
-          // Золотые частицы
           for (let j = 0; j < 22; j++) {
             state.particles.push({
               x: wx, y: wy,
-              vx: (Math.random()-0.5) * 10,
-              vy: (Math.random()-0.5) * 10,
-              life: 1, size: 2 + Math.random()*4,
+              vx: (Math.random() - 0.5) * 10,
+              vy: (Math.random() - 0.5) * 10,
+              life: 1, size: (2 + Math.random() * 4) * s,
               color: Math.random() > 0.4 ? '#ffe97a' : '#ffffff',
               isShard: true,
               rot: Math.random() * Math.PI * 2,
-              rotSpeed: (Math.random()-0.5) * 0.5,
+              rotSpeed: (Math.random() - 0.5) * 0.5,
             });
           }
 
           updateHUD();
 
-          // Возрождение новой снежинки чуть позже
           setTimeout(() => {
             if (state.running && !state.gameOver && !state.roundTransition) {
               respawnBallSnowflake();
             }
           }, BALL_FLAKE_RESPAWN_DELAY);
 
-          break; // только одна снежинка за попадание
+          break;
         }
       }
     }
 
-    // Нож втыкается
+    vibrate(hitBonusFlake ? [20, 30, 30] : 14);
     state.stuckKnives.push({ angle: localAngle, weaponId: fk.weaponId });
     state.flyingKnife = null;
     state.score++;
@@ -1245,18 +1516,19 @@ function checkHit() {
   }
 }
 
-function gameOver(reason='knife', hitAngle=null, barrier=null) {
+function gameOver(reason = 'knife', hitAngle = null, barrier = null) {
   state.gameOver = true;
   state.running = false;
-  state.shake = reason === 'barrier' ? 22 : 15;
+  state.shake = (reason === 'barrier' ? 22 : 15) * state.scale;
   bossBar.classList.remove('show');
+  vibrate([80, 40, 120]);
 
   if (reason === 'barrier') {
     state.flashBarrier = 1;
     if (barrier) {
       const worldB = barrier.angle + state.angle;
-      const wx = state.targetX + Math.cos(worldB) * (state.targetR + 8);
-      const wy = state.targetY + Math.sin(worldB) * (state.targetR + 8);
+      const wx = state.targetX + Math.cos(worldB) * (state.targetR + 8 * state.scale);
+      const wy = state.targetY + Math.sin(worldB) * (state.targetR + 8 * state.scale);
       spawnParticles(wx, wy, true, true);
     }
   } else {
@@ -1280,15 +1552,17 @@ function gameOver(reason='knife', hitAngle=null, barrier=null) {
   }, 500);
 }
 
-function spawnParticles(x, y, big=false, icy=false) {
+function spawnParticles(x, y, big = false, icy = false) {
   const count = big ? 40 : 14;
+  const s = state.scale || 1;
   for (let i = 0; i < count; i++) {
     state.particles.push({
-      x: x, y: y,
+      x: x,
+      y: y,
       vx: (Math.random() - 0.5) * (big ? 12 : 6),
       vy: (Math.random() - 0.5) * (big ? 12 : 6),
       life: 1,
-      size: 2 + Math.random() * 5,
+      size: (2 + Math.random() * 5) * s,
       color: icy ? (Math.random() > 0.5 ? '#a8f0ff' : '#ffffff')
                  : (Math.random() > 0.5 ? '#ffffff' : '#7ee0ff'),
       isShard: true,
@@ -1298,7 +1572,6 @@ function spawnParticles(x, y, big=false, icy=false) {
   }
 }
 
-// ================= ОТРИСОВКА =================
 function shadeColor(hex, amount) {
   const num = parseInt(hex.replace('#', ''), 16);
   let r = (num >> 16) & 0xff, g = (num >> 8) & 0xff, b = num & 0xff;
@@ -1308,7 +1581,9 @@ function shadeColor(hex, amount) {
     b = Math.round(b + (255 - b) * amount);
   } else {
     const f = 1 + amount;
-    r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f);
+    r = Math.round(r * f);
+    g = Math.round(g * f);
+    b = Math.round(b * f);
   }
   return `rgb(${r},${g},${b})`;
 }
@@ -1319,14 +1594,16 @@ function drawBallStyle(styleId, r) {
   if (styleId === 'style_gingerbread') {
     ctx.save();
     ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = '#fff8e8'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fff8e8';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     for (let a = 0; a < Math.PI * 2; a += 0.1) {
       const rad = r * 0.72 + Math.sin(a * 6) * 5;
       const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
       if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
-    ctx.closePath(); ctx.stroke();
+    ctx.closePath();
+    ctx.stroke();
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + 0.3;
       const rad = r * 0.55;
@@ -1356,7 +1633,9 @@ function drawBallStyle(styleId, r) {
     ctx.beginPath(); ctx.arc(0, r * 0.12, 5, 0, Math.PI * 2); ctx.fill();
   }
   else if (styleId === 'style_reindeer') {
-    ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#8a5a2a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-r * 0.3, -r * 0.5); ctx.lineTo(-r * 0.45, -r * 0.85);
     ctx.moveTo(-r * 0.38, -r * 0.7); ctx.lineTo(-r * 0.55, -r * 0.72);
@@ -1422,7 +1701,9 @@ function drawBallStyle(styleId, r) {
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#ffaa00'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#ffaa00';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -1439,7 +1720,8 @@ function drawCrystalBall(r, ball) {
   ctx.fillStyle = '#0a1420';
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.fill();
+  ctx.closePath();
+  ctx.fill();
 
   for (let i = 0; i < sides; i++) {
     const v1 = verts[i], v2 = verts[(i + 1) % sides];
@@ -1453,26 +1735,33 @@ function drawCrystalBall(r, ball) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, 0); ctx.lineTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1;
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(v1.x, v1.y); ctx.stroke();
   }
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.stroke();
+  ctx.closePath();
+  ctx.stroke();
 
   ctx.save();
-  ctx.shadowColor = 'rgba(150,220,255,0.8)'; ctx.shadowBlur = 18;
-  ctx.strokeStyle = 'rgba(180,230,255,0.5)'; ctx.lineWidth = 1.5;
+  ctx.shadowColor = 'rgba(150,220,255,0.8)';
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = 'rgba(180,230,255,0.5)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.stroke();
+  ctx.closePath();
+  ctx.stroke();
   ctx.restore();
 
   ctx.save();
-  const hl = ctx.createRadialGradient(-r*0.3, -r*0.35, 0, -r*0.3, -r*0.35, r*0.65);
+  const hl = ctx.createRadialGradient(-r * 0.3, -r * 0.35, 0, -r * 0.3, -r * 0.35, r * 0.65);
   hl.addColorStop(0, 'rgba(255,255,255,0.6)');
   hl.addColorStop(0.4, 'rgba(255,255,255,0.15)');
   hl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1480,19 +1769,19 @@ function drawCrystalBall(r, ball) {
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1;
   for (let i = 0; i < sides; i += 2) {
     const v = verts[i];
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(v.x * 0.8, v.y * 0.8); ctx.stroke();
   }
 
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath(); ctx.arc(-r*0.22, -r*0.28, r*0.07, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.28, r * 0.07, 0, Math.PI * 2); ctx.fill();
 
   return verts;
 }
 
-// ===== Бонусные снежинки на шаре =====
 function drawBallSnowflakes(r) {
   if (!state.ballSnowflakes || state.ballSnowflakes.length === 0) return;
   const now = performance.now();
@@ -1509,7 +1798,6 @@ function drawBallSnowflakes(r) {
     ctx.translate(px, py);
     ctx.rotate(sf.rot + now * 0.0008);
 
-    // Золотое свечение
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 2.2);
     glow.addColorStop(0, 'rgba(255,235,110,0.9)');
     glow.addColorStop(0.45, 'rgba(255,200,50,0.35)');
@@ -1519,7 +1807,6 @@ function drawBallSnowflakes(r) {
     ctx.arc(0, 0, size * 2.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Лучи снежинки
     ctx.strokeStyle = '#fff8c0';
     ctx.lineWidth = Math.max(1.3, size * 0.14);
     ctx.lineCap = 'round';
@@ -1537,7 +1824,6 @@ function drawBallSnowflakes(r) {
       ctx.restore();
     }
 
-    // Центр
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
@@ -1551,7 +1837,6 @@ function drawBallSnowflakes(r) {
   }
 }
 
-// ===== БОСС =====
 function drawBossCrystal(r) {
   const sides = 10;
   const verts = [];
@@ -1575,14 +1860,18 @@ function drawBossCrystal(r) {
     ctx.fillStyle = spikeGrad;
     ctx.beginPath();
     ctx.moveTo(bx1, by1); ctx.lineTo(tipX, tipY); ctx.lineTo(bx2, by2);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,80,100,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,80,100,0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
 
   ctx.fillStyle = '#200510';
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.fill();
+  ctx.closePath();
+  ctx.fill();
 
   for (let i = 0; i < sides; i++) {
     const v1 = verts[i], v2 = verts[(i + 1) % sides];
@@ -1596,81 +1885,96 @@ function drawBossCrystal(r) {
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(0, 0); ctx.lineTo(v1.x, v1.y); ctx.lineTo(v2.x, v2.y);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1;
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(v1.x, v1.y); ctx.stroke();
   }
 
-  ctx.strokeStyle = 'rgba(255,120,140,0.75)'; ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(255,120,140,0.75)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.stroke();
+  ctx.closePath();
+  ctx.stroke();
 
   ctx.save();
-  ctx.shadowColor = 'rgba(255,60,100,0.9)'; ctx.shadowBlur = 24;
-  ctx.strokeStyle = 'rgba(255,80,120,0.6)'; ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(255,60,100,0.9)';
+  ctx.shadowBlur = 24;
+  ctx.strokeStyle = 'rgba(255,80,120,0.6)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-  ctx.closePath(); ctx.stroke();
+  ctx.closePath();
+  ctx.stroke();
   ctx.restore();
 }
 
 function drawBossFace(r) {
-  const eyeGlow = ctx.createRadialGradient(-r*0.22, -r*0.08, 0, -r*0.22, -r*0.08, r*0.32);
+  const eyeGlow = ctx.createRadialGradient(-r * 0.22, -r * 0.08, 0, -r * 0.22, -r * 0.08, r * 0.32);
   eyeGlow.addColorStop(0, 'rgba(255,240,80,0.95)');
   eyeGlow.addColorStop(0.5, 'rgba(255,180,0,0.5)');
   eyeGlow.addColorStop(1, 'rgba(255,120,0,0)');
   ctx.fillStyle = eyeGlow;
   ctx.beginPath();
-  ctx.arc(-r*0.22, -r*0.08, r*0.32, 0, Math.PI*2);
-  ctx.arc(r*0.22, -r*0.08, r*0.32, 0, Math.PI*2);
+  ctx.arc(-r * 0.22, -r * 0.08, r * 0.32, 0, Math.PI * 2);
+  ctx.arc(r * 0.22, -r * 0.08, r * 0.32, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#fff0a0';
   ctx.beginPath();
-  ctx.ellipse(-r*0.22, -r*0.08, r*0.11, r*0.07, 0, 0, Math.PI*2);
-  ctx.ellipse(r*0.22, -r*0.08, r*0.11, r*0.07, 0, 0, Math.PI*2);
+  ctx.ellipse(-r * 0.22, -r * 0.08, r * 0.11, r * 0.07, 0, 0, Math.PI * 2);
+  ctx.ellipse(r * 0.22, -r * 0.08, r * 0.11, r * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#1a0000';
   ctx.beginPath();
-  ctx.arc(-r*0.22, -r*0.08, r*0.045, 0, Math.PI*2);
-  ctx.arc(r*0.22, -r*0.08, r*0.045, 0, Math.PI*2);
+  ctx.arc(-r * 0.22, -r * 0.08, r * 0.045, 0, Math.PI * 2);
+  ctx.arc(r * 0.22, -r * 0.08, r * 0.045, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = '#2a0008'; ctx.lineWidth = r*0.07; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2a0008';
+  ctx.lineWidth = r * 0.07;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-r*0.42, -r*0.28); ctx.lineTo(-r*0.1, -r*0.16);
-  ctx.moveTo(r*0.42, -r*0.28); ctx.lineTo(r*0.1, -r*0.16);
+  ctx.moveTo(-r * 0.42, -r * 0.28); ctx.lineTo(-r * 0.1, -r * 0.16);
+  ctx.moveTo(r * 0.42, -r * 0.28); ctx.lineTo(r * 0.1, -r * 0.16);
   ctx.stroke();
 
-  ctx.strokeStyle = '#1a0000'; ctx.lineWidth = r*0.055;
+  ctx.strokeStyle = '#1a0000';
+  ctx.lineWidth = r * 0.055;
   ctx.beginPath();
-  const mouthY = r*0.32;
-  ctx.moveTo(-r*0.28, mouthY);
+  const mouthY = r * 0.32;
+  ctx.moveTo(-r * 0.28, mouthY);
   for (let i = 1; i <= 6; i++) {
-    const x = -r*0.28 + (i / 6) * r*0.56;
-    const y = mouthY + (i % 2 ? -r*0.07 : 0);
+    const x = -r * 0.28 + (i / 6) * r * 0.56;
+    const y = mouthY + (i % 2 ? -r * 0.07 : 0);
     ctx.lineTo(x, y);
   }
   ctx.stroke();
 
   ctx.save();
-  ctx.translate(0, -r*0.95);
-  const crownGrad = ctx.createLinearGradient(0, -r*0.3, 0, 0);
-  crownGrad.addColorStop(0, '#ffe97a'); crownGrad.addColorStop(1, '#c09000');
-  ctx.fillStyle = crownGrad; ctx.strokeStyle = '#8a6a00'; ctx.lineWidth = 2;
+  ctx.translate(0, -r * 0.95);
+  const crownGrad = ctx.createLinearGradient(0, -r * 0.3, 0, 0);
+  crownGrad.addColorStop(0, '#ffe97a');
+  crownGrad.addColorStop(1, '#c09000');
+  ctx.fillStyle = crownGrad;
+  ctx.strokeStyle = '#8a6a00';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(-r*0.38, 0); ctx.lineTo(-r*0.38, -r*0.28); ctx.lineTo(-r*0.16, -r*0.1);
-  ctx.lineTo(0, -r*0.34); ctx.lineTo(r*0.16, -r*0.1); ctx.lineTo(r*0.38, -r*0.28);
-  ctx.lineTo(r*0.38, 0); ctx.closePath();
-  ctx.fill(); ctx.stroke();
+  ctx.moveTo(-r * 0.38, 0); ctx.lineTo(-r * 0.38, -r * 0.28); ctx.lineTo(-r * 0.16, -r * 0.1);
+  ctx.lineTo(0, -r * 0.34); ctx.lineTo(r * 0.16, -r * 0.1); ctx.lineTo(r * 0.38, -r * 0.28);
+  ctx.lineTo(r * 0.38, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = '#ff3050';
-  ctx.beginPath(); ctx.arc(0, -r*0.13, r*0.055, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -r * 0.13, r * 0.055, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#4ab8e8';
   ctx.beginPath();
-  ctx.arc(-r*0.22, -r*0.08, r*0.04, 0, Math.PI*2);
-  ctx.arc(r*0.22, -r*0.08, r*0.04, 0, Math.PI*2);
+  ctx.arc(-r * 0.22, -r * 0.08, r * 0.04, 0, Math.PI * 2);
+  ctx.arc(r * 0.22, -r * 0.08, r * 0.04, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -1694,23 +1998,30 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
     ctx.quadraticCurveTo(0, 14, -4, 10);
     ctx.quadraticCurveTo(-6, 4, -5, -6);
     ctx.quadraticCurveTo(-4, -20, 0, -34);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.2;
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(-1, -30); ctx.quadraticCurveTo(-3, -14, -3, -2); ctx.stroke();
     ctx.fillStyle = 'rgba(150,220,255,0.9)';
-    ctx.beginPath(); ctx.ellipse(0, 11, 5, 3.5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 11, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
   }
   else if (weaponId === 'candy') {
-    ctx.fillStyle = '#e8e8e8'; ctx.fillRect(-1.5, 0, 3, 22);
+    ctx.fillStyle = '#e8e8e8';
+    ctx.fillRect(-1.5, 0, 3, 22);
     const grad = ctx.createRadialGradient(-4, -20, 2, 0, -18, 16);
-    grad.addColorStop(0, '#ffb0d0'); grad.addColorStop(0.5, '#ff6b9d'); grad.addColorStop(1, '#c01860');
+    grad.addColorStop(0, '#ffb0d0');
+    grad.addColorStop(0.5, '#ff6b9d');
+    grad.addColorStop(1, '#c01860');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.arc(0, -18, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     for (let t = 0; t < Math.PI * 4; t += 0.1) {
-      const rr = t * 1.2; if (rr > 14) break;
+      const rr = t * 1.2;
+      if (rr > 14) break;
       const px = Math.cos(t) * rr, py = -18 + Math.sin(t) * rr;
       if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
@@ -1718,7 +2029,9 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
   }
   else if (weaponId === 'carrot') {
     const grad = ctx.createLinearGradient(0, -30, 0, 15);
-    grad.addColorStop(0, '#ffb060'); grad.addColorStop(0.5, '#ff8c1a'); grad.addColorStop(1, '#c05a00');
+    grad.addColorStop(0, '#ffb060');
+    grad.addColorStop(0.5, '#ff8c1a');
+    grad.addColorStop(1, '#c05a00');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(0, -32);
@@ -1727,15 +2040,19 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
     ctx.quadraticCurveTo(0, 16, -6, 12);
     ctx.quadraticCurveTo(-9, 5, -8, -5);
     ctx.quadraticCurveTo(-6, -20, 0, -32);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(200,90,0,0.7)'; ctx.lineWidth = 1.2;
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(200,90,0,0.7)';
+    ctx.lineWidth = 1.2;
     for (let i = 0; i < 5; i++) {
       const yy = -22 + i * 7;
       ctx.beginPath();
       ctx.moveTo(-5, yy); ctx.lineTo(0, yy + 2); ctx.lineTo(5, yy);
       ctx.stroke();
     }
-    ctx.strokeStyle = '#2a8a3c'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#2a8a3c';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
     for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
       ctx.moveTo(0, -30); ctx.quadraticCurveTo(i * 5, -38, i * 8, -42);
@@ -1743,11 +2060,14 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
     }
   }
   else if (weaponId === 'candycane') {
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(0, 14); ctx.lineTo(0, -18); ctx.arc(-6, -18, 8, 0, Math.PI, true);
     ctx.stroke();
-    ctx.strokeStyle = '#e63946'; ctx.lineWidth = 8;
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 8;
     for (let i = 0; i < 5; i++) {
       const yy = 10 - i * 8;
       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(0, yy - 4); ctx.stroke();
@@ -1755,7 +2075,9 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
   }
   else if (weaponId === 'pinecone') {
     const grad = ctx.createLinearGradient(0, -28, 0, 14);
-    grad.addColorStop(0, '#a06a3a'); grad.addColorStop(0.5, '#8a5a2a'); grad.addColorStop(1, '#5a3a1a');
+    grad.addColorStop(0, '#a06a3a');
+    grad.addColorStop(0.5, '#8a5a2a');
+    grad.addColorStop(1, '#5a3a1a');
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.ellipse(0, -7, 10, 22, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#6a3a1a';
@@ -1766,11 +2088,14 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
         ctx.beginPath(); ctx.ellipse(cx, cy, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
-    ctx.fillStyle = '#4a2a10'; ctx.fillRect(-1, -34, 2, 6);
+    ctx.fillStyle = '#4a2a10';
+    ctx.fillRect(-1, -34, 2, 6);
   }
   else if (weaponId === 'star') {
     const grad = ctx.createRadialGradient(-3, -8, 2, 0, -5, 22);
-    grad.addColorStop(0, '#fff9b0'); grad.addColorStop(0.5, '#ffd700'); grad.addColorStop(1, '#c0a000');
+    grad.addColorStop(0, '#fff9b0');
+    grad.addColorStop(0.5, '#ffd700');
+    grad.addColorStop(1, '#c0a000');
     ctx.fillStyle = grad;
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -1779,8 +2104,11 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
       const px = Math.cos(a) * R, py = -5 + Math.sin(a) * R;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#a08800'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#a08800';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -1788,22 +2116,25 @@ function drawWeaponAt(x, y, weaponId, isFlying) {
 
 function drawStuckKnife(knife) {
   const r = state.targetR;
-  const angle = knife.angle;
-  const HALF_LEN = 22.5;
-  const radialPos = r - HALF_LEN + 34;
+  const s = state.scale || 1;
+  const HALF_LEN = 22.5 * s;
+  const radialPos = r - HALF_LEN + 34 * s;
   ctx.save();
-  ctx.rotate(angle);
+  ctx.rotate(knife.angle);
   ctx.translate(radialPos, 0);
   ctx.rotate(-Math.PI / 2);
+  ctx.scale(s, s);
   drawWeaponAt(0, 0, knife.weaponId || 'icicle', false);
   ctx.restore();
 }
 
 function drawSnowflakeTarget(sf) {
   const pos = getSnowflakePos(sf);
+  const s = state.scale || 1;
   ctx.save();
   ctx.translate(pos.x, pos.y);
   ctx.rotate(sf.rot);
+  ctx.scale(s, s);
 
   const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
   glow.addColorStop(0, 'rgba(180,240,255,0.7)');
@@ -1811,7 +2142,9 @@ function drawSnowflakeTarget(sf) {
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
 
-  ctx.strokeStyle = '#e8faff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#e8faff';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
   for (let i = 0; i < 6; i++) {
     ctx.save();
     ctx.rotate(i * Math.PI / 3);
@@ -1829,12 +2162,13 @@ function drawSnowflakeTarget(sf) {
 }
 
 function drawBarrier(cx, cy, r, angle, width, isBoss) {
+  const s = state.scale || 1;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
   const halfW = width / 2;
   const innerR = r * 0.7;
-  const outerR = r + 14 + BARRIER_HITBOX_RADIUS_EXTRA;
+  const outerR = r + (14 + BARRIER_HITBOX_RADIUS_EXTRA) * s;
 
   ctx.beginPath();
   ctx.arc(0, 0, outerR, -halfW, halfW);
@@ -1852,19 +2186,22 @@ function drawBarrier(cx, cy, r, angle, width, isBoss) {
     iceGrad.addColorStop(0.5, 'rgba(160,230,255,0.85)');
     iceGrad.addColorStop(1, 'rgba(220,245,255,0.95)');
   }
-  ctx.fillStyle = iceGrad; ctx.fill();
+  ctx.fillStyle = iceGrad;
+  ctx.fill();
   ctx.strokeStyle = isBoss ? 'rgba(255,180,190,0.9)' : 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   for (let i = 0; i < 3; i++) {
     const t = (i + 0.5) / 3;
     const ta = -halfW + width * t;
     const tx = Math.cos(ta) * outerR, ty = Math.sin(ta) * outerR;
-    const peakH = 6 + (i === 1 ? 3 : 0);
+    const peakH = (6 + (i === 1 ? 3 : 0)) * s;
     ctx.save();
-    ctx.translate(tx, ty); ctx.rotate(ta);
+    ctx.translate(tx, ty);
+    ctx.rotate(ta);
     ctx.beginPath();
-    ctx.moveTo(0, -3); ctx.lineTo(peakH, 0); ctx.lineTo(0, 3);
+    ctx.moveTo(0, -3 * s); ctx.lineTo(peakH, 0); ctx.lineTo(0, 3 * s);
     ctx.closePath();
     const tg = ctx.createLinearGradient(0, 0, peakH, 0);
     if (isBoss) {
@@ -1874,9 +2211,11 @@ function drawBarrier(cx, cy, r, angle, width, isBoss) {
       tg.addColorStop(0, 'rgba(180,235,255,0.9)');
       tg.addColorStop(1, 'rgba(255,255,255,0.95)');
     }
-    ctx.fillStyle = tg; ctx.fill();
+    ctx.fillStyle = tg;
+    ctx.fill();
     ctx.strokeStyle = isBoss ? 'rgba(255,200,210,0.9)' : 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 1; ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
@@ -1891,7 +2230,7 @@ function drawTarget() {
   ctx.translate(x, y);
 
   const isBoss = state.isBoss;
-  const glow = ctx.createRadialGradient(0,0,r*0.6, 0,0,r*1.6);
+  const glow = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 1.6);
   if (isBoss) {
     const mult = state.bossSpeedMult;
     const t = Math.min(1, Math.max(0, (mult - BOSS_SPEED_MIN) / (BOSS_SPEED_MAX - BOSS_SPEED_MIN)));
@@ -1905,16 +2244,16 @@ function drawTarget() {
     glow.addColorStop(1, 'rgba(130,220,255,0)');
   }
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(0,0,r*1.6,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.6, 0, Math.PI * 2); ctx.fill();
 
   if (state.flashBarrier > 0) {
     ctx.save();
     ctx.globalAlpha = state.flashBarrier * 0.5;
-    const fg = ctx.createRadialGradient(0,0,r*0.3, 0,0,r*2);
+    const fg = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2);
     fg.addColorStop(0, 'rgba(255,150,100,0.8)');
     fg.addColorStop(1, 'rgba(255,100,50,0)');
     ctx.fillStyle = fg;
-    ctx.beginPath(); ctx.arc(0,0,r*2,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, r * 2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     state.flashBarrier *= 0.92;
     if (state.flashBarrier < 0.02) state.flashBarrier = 0;
@@ -1939,7 +2278,6 @@ function drawTarget() {
       drawBallStyle(style.id, r);
       ctx.restore();
     }
-    // Бонусные снежинки — поверх шара, под перегородками
     drawBallSnowflakes(r);
   }
 
@@ -1956,6 +2294,7 @@ function drawTarget() {
 
 function drawBackground() {
   const bg = getEquippedBg();
+  const s = state.scale || 1;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   if (state.isBoss) {
     g.addColorStop(0, '#1a0408');
@@ -1970,16 +2309,16 @@ function drawBackground() {
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.translate(W/2, H/2);
+  ctx.translate(W / 2, H / 2);
   ctx.globalAlpha = 0.05;
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 3;
   for (let i = 0; i < 8; i++) {
-    ctx.rotate(Math.PI/4);
+    ctx.rotate(Math.PI / 4);
     ctx.beginPath();
-    ctx.moveTo(0,0); ctx.lineTo(0, 300);
-    ctx.moveTo(0, 150); ctx.lineTo(40, 110);
-    ctx.moveTo(0, 150); ctx.lineTo(-40, 110);
+    ctx.moveTo(0, 0); ctx.lineTo(0, 300 * s);
+    ctx.moveTo(0, 150 * s); ctx.lineTo(40 * s, 110 * s);
+    ctx.moveTo(0, 150 * s); ctx.lineTo(-40 * s, 110 * s);
     ctx.stroke();
   }
   ctx.restore();
@@ -1987,18 +2326,24 @@ function drawBackground() {
   ctx.save();
   ctx.globalAlpha = 0.18;
   ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(330, 80, 35, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, 34 * s, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 
 function drawFlying() {
   if (!state.flyingKnife) return;
-  drawWeaponAt(state.flyingKnife.x, state.flyingKnife.y, state.flyingKnife.weaponId || 'icicle', true);
+  const s = state.scale || 1;
+  ctx.save();
+  ctx.translate(state.flyingKnife.x, state.flyingKnife.y);
+  ctx.scale(s, s);
+  drawWeaponAt(0, 0, state.flyingKnife.weaponId || 'icicle', true);
+  ctx.restore();
+
   for (let i = 1; i < 4; i++) {
-    ctx.globalAlpha = 0.25 * (1 - i/4);
+    ctx.globalAlpha = 0.25 * (1 - i / 4);
     ctx.fillStyle = '#bfeeff';
     ctx.beginPath();
-    ctx.arc(state.flyingKnife.x, state.flyingKnife.y + 14 + i*10, 2.5 - i*0.4, 0, Math.PI*2);
+    ctx.arc(state.flyingKnife.x, state.flyingKnife.y + (14 + i * 10) * s, (2.5 - i * 0.4) * s, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -2007,7 +2352,11 @@ function drawFlying() {
 function drawParticles() {
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
-    p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life -= 0.02; p.rot += p.rotSpeed;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.3;
+    p.life -= 0.02;
+    p.rot += p.rotSpeed;
     if (p.life <= 0) { state.particles.splice(i, 1); continue; }
     ctx.globalAlpha = p.life;
     ctx.save();
@@ -2016,9 +2365,10 @@ function drawParticles() {
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.moveTo(0, -p.size);
-    ctx.lineTo(p.size*0.7, p.size*0.6);
-    ctx.lineTo(-p.size*0.7, p.size*0.6);
-    ctx.closePath(); ctx.fill();
+    ctx.lineTo(p.size * 0.7, p.size * 0.6);
+    ctx.lineTo(-p.size * 0.7, p.size * 0.6);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
   ctx.globalAlpha = 1;
@@ -2079,7 +2429,6 @@ function loop(t) {
     const speedMult = state.isBoss ? state.bossSpeedMult : 1;
     state.angle += state.speed * speedMult * (dt / 16);
 
-    // Пульсация снежинок на шаре
     if (state.ballSnowflakes) {
       for (const sf of state.ballSnowflakes) {
         if (sf.alive) sf.pulse += dt * 0.004;
@@ -2096,7 +2445,7 @@ function loop(t) {
       const sf = state.snowflakes[i];
       sf.distance -= sf.speed * (dt / 16);
       sf.rot += sf.rotSpeed * (dt / 16);
-      if (sf.distance < state.targetR + 10) state.snowflakes.splice(i, 1);
+      if (sf.distance < state.targetR + 10 * state.scale) state.snowflakes.splice(i, 1);
     }
   }
 
@@ -2111,7 +2460,7 @@ function loop(t) {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
   if (state.shake > 0) {
-    ctx.translate((Math.random()-0.5)*state.shake, (Math.random()-0.5)*state.shake);
+    ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
   }
 
   drawBackground();
@@ -2122,12 +2471,13 @@ function loop(t) {
   drawCoinPopups();
 
   if (state.running && !state.gameOver && !state.roundTransition) {
-    ctx.fillStyle = 'rgba(200,230,255,0.4)';
+    ctx.fillStyle = 'rgba(200,230,255,0.42)';
     ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      state.isBoss ? '⚔️ БОСС — Клик / Пробел' : 'Клик / Пробел — бросок',
-      W/2, H - 30
+      state.isBoss ? '⚔️ БОСС — Нажми для броска' : 'Нажми на экран — бросок',
+      W / 2,
+      H - 86
     );
   }
 
@@ -2137,28 +2487,62 @@ function loop(t) {
   if (state.running || state.gameOver) requestAnimationFrame(loop);
 }
 
-canvas.addEventListener('click', throwKnife);
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); throwKnife(); }
+function renderStaticFrame() {
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  drawTarget();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  throwKnife();
 });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    throwKnife();
+  }
+});
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
 document.getElementById('startBtn').onclick = startGame;
 
+const initialMetrics = getLayoutMetrics();
 state = {
-  running: false, gameOver: false, victory: false,
-  isBoss: false, bossTotal: 0,
-  bossSpeedMult: 1, bossSpeedTarget: 1, bossSpeedTimer: 0,
-  angle: 0, speed: 0,
-  targetR: 90, targetX: W/2, targetY: 320,
-  stuckKnives: [], barriers: [], flyingKnife: null,
+  running: false,
+  gameOver: false,
+  victory: false,
+  isBoss: false,
+  bossTotal: 0,
+  bossSpeedMult: 1,
+  bossSpeedTarget: 1,
+  bossSpeedTimer: 0,
+  angle: 0,
+  speed: 0,
+  scale: initialMetrics.scale,
+  targetR: initialMetrics.targetR,
+  targetX: initialMetrics.targetX,
+  targetY: initialMetrics.targetY,
+  knifeStartY: initialMetrics.knifeStartY,
+  stuckKnives: [],
+  barriers: [],
+  flyingKnife: null,
   ballSnowflakes: [],
-  particles: [], round: 1, score: 0, knivesLeft: ROUND_CONFIG[0].knives,
-  flashBarrier: 0, snowflakes: [], snowflakeTimer: 99, coinPopups: [],
+  particles: [],
+  round: 1,
+  score: 0,
+  knivesLeft: ROUND_CONFIG[0].knives,
+  flashBarrier: 0,
+  snowflakes: [],
+  snowflakeTimer: 99,
+  coinPopups: [],
 };
+
 updateRoundTracker();
-ctx.clearRect(0,0,W,H);
-drawBackground();
-drawTarget();
+resizeCanvas();
 coinsEl.textContent = cosmeticsState.coins;
 </script>
 </body>
