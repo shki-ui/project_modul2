@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>❄️ Knife Hit — 5 раундов + БОСС + Бонусные снежинки</title>
+<title>❄️ Ледяной шторм — 5 раундов + БОСС</title>
 <style>
   * {
     margin: 0;
@@ -20,34 +20,44 @@
     height: 100%;
     overflow: hidden;
     touch-action: manipulation;
-    background: #05080f;
-    background-image:
-      radial-gradient(circle at 20% 10%, rgba(90,180,255,0.15), transparent 50%),
-      radial-gradient(circle at 80% 90%, rgba(255,80,120,0.12), transparent 50%);
+    background: #07111e;
     display: flex;
     justify-content: center;
     align-items: center;
+    padding:
+      calc(14px + env(safe-area-inset-top))
+      calc(14px + env(safe-area-inset-right))
+      calc(14px + env(safe-area-inset-bottom))
+      calc(14px + env(safe-area-inset-left));
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #fff;
   }
+  #cameraFeed {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    background: radial-gradient(circle at 30% 20%, #122844, #060d18 80%);
+  }
   #gameWrap {
     position: relative;
+    z-index: 1;
     width: 100%;
-    height: 100dvh;
-    background: linear-gradient(180deg, #0a1525 0%, #142840 50%, #1e3a5a 100%);
+    height: 100%;
+    max-width: 440px;
+    max-height: 820px;
+    background: rgba(10, 21, 37, 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border-radius: 26px;
     overflow: hidden;
-  }
-  @media (min-width: 501px) {
-    #gameWrap {
-      width: min(420px, 95vw);
-      height: min(760px, 94dvh);
-      border-radius: 24px;
-      box-shadow:
-        0 0 80px rgba(80,180,255,0.25),
-        0 20px 60px rgba(0,0,0,0.6),
-        inset 0 0 60px rgba(255,255,255,0.03);
-      border: 1px solid rgba(120,200,255,0.15);
-    }
+    box-shadow:
+      0 14px 44px rgba(0, 0, 0, 0.55),
+      0 0 30px rgba(80, 180, 255, 0.2),
+      inset 0 0 30px rgba(255, 255, 255, 0.05);
+    border: 1.5px solid rgba(140, 215, 255, 0.35);
   }
   canvas {
     display: block;
@@ -61,7 +71,7 @@
     top: 0;
     left: 0;
     right: 0;
-    padding: calc(12px + env(safe-area-inset-top)) 14px 0;
+    padding: 14px 14px 0;
     z-index: 10;
     pointer-events: none;
     display: flex;
@@ -72,32 +82,30 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
   .stat {
-    background: rgba(10,22,38,0.75);
+    background: rgba(10, 22, 38, 0.72);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(120,200,255,0.25);
+    border: 1px solid rgba(120, 200, 255, 0.28);
     border-radius: 14px;
-    padding: 7px 10px;
+    padding: 8px 12px;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: clamp(11px, 3.2vw, 13px);
+    font-size: clamp(12px, 3.3vw, 14px);
     color: #8fb8dc;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
     flex: 1;
     justify-content: center;
   }
   .stat b {
     color: #eaf6ff;
-    font-size: clamp(15px, 4.4vw, 18px);
+    font-size: clamp(16px, 4.5vw, 19px);
     font-weight: 700;
-    text-shadow: 0 0 12px rgba(120,220,255,0.5);
+    text-shadow: 0 0 12px rgba(120, 220, 255, 0.5);
   }
-  .stat.coin { border-color: rgba(255,215,0,0.35); }
-  .stat.coin b { color: #ffd94a; text-shadow: 0 0 12px rgba(255,200,0,0.5); }
 
   #roundTracker {
     display: flex;
@@ -107,49 +115,52 @@
   }
   .roundDot {
     flex: 1;
-    max-width: 48px;
+    max-width: 52px;
     height: 6px;
     border-radius: 3px;
-    background: rgba(120,200,255,0.15);
-    border: 1px solid rgba(120,200,255,0.2);
+    background: rgba(120, 200, 255, 0.2);
+    border: 1px solid rgba(120, 200, 255, 0.25);
     transition: all 0.35s;
   }
   .roundDot.done {
     background: linear-gradient(90deg, #4ab8e8, #7ee0ff);
-    box-shadow: 0 0 10px rgba(120,220,255,0.6);
+    box-shadow: 0 0 10px rgba(120, 220, 255, 0.6);
     border-color: transparent;
   }
   .roundDot.current {
     background: linear-gradient(90deg, #7ee0ff, #a0f0ff);
-    box-shadow: 0 0 16px rgba(140,230,255,0.9);
+    box-shadow: 0 0 16px rgba(140, 230, 255, 0.9);
     border-color: transparent;
     animation: dotPulse 1.2s ease-in-out infinite;
   }
-  .roundDot.boss { background: rgba(120,20,40,0.5); border-color: rgba(255,80,100,0.5); }
+  .roundDot.boss {
+    background: rgba(120, 20, 40, 0.55);
+    border-color: rgba(255, 80, 100, 0.55);
+  }
   .roundDot.boss.current {
     background: linear-gradient(90deg, #ff3050, #ffd700);
-    box-shadow: 0 0 18px rgba(255,80,100,0.9);
+    box-shadow: 0 0 18px rgba(255, 80, 100, 0.9);
     border-color: transparent;
     animation: bossDotPulse 0.9s ease-in-out infinite;
   }
   .roundDot.boss.done {
     background: linear-gradient(90deg, #ffd700, #ff3050);
-    box-shadow: 0 0 14px rgba(255,140,80,0.8);
+    box-shadow: 0 0 14px rgba(255, 140, 80, 0.8);
     border-color: transparent;
   }
-  @keyframes dotPulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
-  @keyframes bossDotPulse { 0%,100%{opacity:1;transform:scaleY(1);} 50%{opacity:0.6;transform:scaleY(1.4);} }
+  @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes bossDotPulse { 0%, 100% { opacity: 1; transform: scaleY(1); } 50% { opacity: 0.6; transform: scaleY(1.4); } }
 
   #bossBar {
     margin-top: 4px;
     padding: 7px 12px 9px;
-    background: rgba(60,10,20,0.75);
-    border: 1px solid rgba(255,80,100,0.5);
+    background: rgba(60, 10, 20, 0.78);
+    border: 1px solid rgba(255, 80, 100, 0.5);
     border-radius: 12px;
     display: none;
     flex-direction: column;
     gap: 5px;
-    box-shadow: 0 0 24px rgba(255,60,80,0.35);
+    box-shadow: 0 0 24px rgba(255, 60, 80, 0.35);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
@@ -160,7 +171,7 @@
     letter-spacing: 3px;
     color: #ff9aa8;
     text-align: center;
-    text-shadow: 0 0 12px rgba(255,80,100,0.8);
+    text-shadow: 0 0 12px rgba(255, 80, 100, 0.8);
   }
   #bossSpeedLabel {
     display: inline-block;
@@ -169,55 +180,26 @@
     padding: 1px 6px;
     margin-left: 6px;
     border-radius: 6px;
-    background: rgba(0,0,0,0.45);
+    background: rgba(0, 0, 0, 0.45);
     color: #ffd700;
     transition: color 0.2s, text-shadow 0.2s, transform 0.2s;
   }
-  #bossSpeedLabel.fast { color: #ff6070; text-shadow: 0 0 10px rgba(255,60,80,0.9); transform: scale(1.08); }
-  #bossSpeedLabel.slow { color: #7ee0ff; text-shadow: 0 0 10px rgba(120,220,255,0.9); }
+  #bossSpeedLabel.fast { color: #ff6070; text-shadow: 0 0 10px rgba(255, 60, 80, 0.9); transform: scale(1.08); }
+  #bossSpeedLabel.slow { color: #7ee0ff; text-shadow: 0 0 10px rgba(120, 220, 255, 0.9); }
   .bossTrack {
     height: 9px;
-    background: rgba(0,0,0,0.6);
+    background: rgba(0, 0, 0, 0.6);
     border-radius: 5px;
     overflow: hidden;
-    border: 1px solid rgba(255,80,100,0.4);
+    border: 1px solid rgba(255, 80, 100, 0.4);
   }
   .bossFill {
     height: 100%;
     width: 100%;
     background: linear-gradient(90deg, #ff3050, #ffd700);
-    box-shadow: 0 0 14px rgba(255,80,100,0.9);
+    box-shadow: 0 0 14px rgba(255, 80, 100, 0.9);
     transition: width 0.35s ease;
   }
-
-  .fab {
-    position: absolute;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    z-index: 12;
-    width: 54px;
-    height: 54px;
-    border-radius: 17px;
-    border: 1px solid rgba(255,255,255,0.2);
-    cursor: pointer;
-    font-size: 23px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.15s, box-shadow 0.2s;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-  #shopBtn {
-    right: 16px;
-    background: linear-gradient(135deg, rgba(255,220,90,0.25), rgba(255,180,0,0.15));
-    box-shadow: 0 4px 20px rgba(255,200,0,0.25);
-  }
-  #wardrobeBtn {
-    right: 80px;
-    background: linear-gradient(135deg, rgba(140,220,255,0.25), rgba(60,150,220,0.15));
-    box-shadow: 0 4px 20px rgba(100,200,255,0.25);
-  }
-  .fab:active { transform: scale(0.9); }
 
   #levelBanner {
     position: absolute;
@@ -228,15 +210,15 @@
     font-size: clamp(28px, 8.5vw, 40px);
     font-weight: 800;
     color: #fff;
-    text-shadow: 0 0 40px #7ee0ff, 0 0 80px rgba(126,224,255,0.6);
+    text-shadow: 0 0 40px #7ee0ff, 0 0 80px rgba(126, 224, 255, 0.6);
     opacity: 0;
     pointer-events: none;
     z-index: 15;
     text-align: center;
     letter-spacing: 1px;
-    transition: opacity 0.3s, transform 0.4s cubic-bezier(.2,1.2,.4,1);
+    transition: opacity 0.3s, transform 0.4s cubic-bezier(.2, 1.2, .4, 1);
   }
-  #levelBanner.bossMode { color: #ffd0d8; text-shadow: 0 0 40px #ff3050, 0 0 80px rgba(255,40,80,0.7); }
+  #levelBanner.bossMode { color: #ffd0d8; text-shadow: 0 0 40px #ff3050, 0 0 80px rgba(255, 40, 80, 0.7); }
   #levelBanner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #levelBanner small {
     display: block;
@@ -245,27 +227,27 @@
     color: #a0e8ff;
     margin-top: 8px;
     letter-spacing: 0.5px;
-    text-shadow: 0 0 12px rgba(120,220,255,0.6);
+    text-shadow: 0 0 12px rgba(120, 220, 255, 0.6);
   }
-  #levelBanner.bossMode small { color: #ffc0c8; text-shadow: 0 0 12px rgba(255,80,100,0.6); }
+  #levelBanner.bossMode small { color: #ffc0c8; text-shadow: 0 0 12px rgba(255, 80, 100, 0.6); }
 
   #overlay {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(5,12,22,0.94), rgba(8,20,40,0.96));
+    background: linear-gradient(180deg, rgba(5, 12, 22, 0.88), rgba(8, 20, 40, 0.92));
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     z-index: 30;
     text-align: center;
-    padding: calc(24px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));
+    padding: 24px 20px;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   }
   #overlay.hidden { display: none; }
   #overlay h1 {
-    font-size: clamp(24px, 7.2vw, 30px);
+    font-size: clamp(24px, 7vw, 30px);
     font-weight: 800;
     letter-spacing: 0.5px;
     margin-bottom: 6px;
@@ -286,234 +268,63 @@
     color: #7a9ec0;
     letter-spacing: 2px;
     text-transform: uppercase;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
     font-weight: 600;
   }
   #overlay p {
     font-size: clamp(13px, 3.8vw, 15px);
     color: #a8c4dc;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
     line-height: 1.65;
-    max-width: 320px;
+    max-width: 310px;
+  }
+  .btnGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 270px;
   }
   .btnPrimary {
-    padding: 15px 38px;
-    font-size: clamp(15px, 4.2vw, 17px);
+    padding: 14px 24px;
+    font-size: clamp(15px, 4.1vw, 16px);
     font-weight: 700;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     color: #041220;
     background: linear-gradient(180deg, #b8ecff, #4ab8e8);
     border: none;
     border-radius: 15px;
     cursor: pointer;
-    box-shadow: 0 6px 24px rgba(74,184,232,0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+    box-shadow: 0 6px 24px rgba(74, 184, 232, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     transition: transform 0.1s, box-shadow 0.2s;
   }
-  .btnPrimary:hover { box-shadow: 0 8px 32px rgba(74,184,232,0.6), inset 0 1px 0 rgba(255,255,255,0.5); }
-  .btnPrimary:active { transform: scale(0.95); }
-
-  .panel {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(6,14,26,0.98), rgba(10,24,44,0.98));
-    z-index: 40;
-    display: none;
-    flex-direction: column;
-    padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-  }
-  .panel.open { display: flex; animation: panelIn 0.25s ease; }
-  @keyframes panelIn { from{opacity:0;transform:scale(0.96);} to{opacity:1;transform:scale(1);} }
-  .panelHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
-  }
-  .panelHeader h2 {
-    font-size: clamp(19px, 5.5vw, 22px);
-    color: #eaf6ff;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .panelHeader h2 .coinsTag {
-    font-size: 13px;
-    color: #ffd94a;
-    font-weight: 700;
-    background: rgba(255,215,0,0.1);
-    border: 1px solid rgba(255,215,0,0.3);
-    padding: 4px 10px;
-    border-radius: 10px;
-  }
-  .closeBtn {
-    background: rgba(255,80,80,0.15);
-    border: 1px solid rgba(255,120,120,0.35);
-    color: #ffb0b0;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    font-size: 17px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .closeBtn:active { transform: scale(0.9); }
-
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .tab {
-    flex: 1;
-    padding: 11px 4px;
-    background: rgba(30,60,100,0.3);
-    border: 1px solid rgba(120,200,255,0.2);
-    border-radius: 12px;
-    color: #8fb8dc;
-    font-size: clamp(11px, 3.3vw, 13px);
+  .btnPrimary:active { transform: scale(0.96); }
+  .btnSecondary {
+    padding: 11px 20px;
+    font-size: clamp(13px, 3.6vw, 14px);
     font-weight: 600;
+    color: #a8d4f5;
+    background: rgba(30, 60, 100, 0.45);
+    border: 1px solid rgba(120, 200, 255, 0.3);
+    border-radius: 13px;
     cursor: pointer;
-    transition: all 0.2s;
-    text-align: center;
+    transition: transform 0.1s, background 0.2s;
   }
-  .tab.active {
-    background: linear-gradient(180deg, #b8ecff, #4ab8e8);
-    color: #041220;
-    border-color: transparent;
-    box-shadow: 0 4px 16px rgba(74,184,232,0.4);
-  }
-
-  .itemsGrid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 9px;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    flex: 1;
-    padding-right: 2px;
-    align-content: start;
-  }
-  @media (max-width: 340px) {
-    .itemsGrid { grid-template-columns: repeat(2, 1fr); }
-  }
-  .itemsGrid::-webkit-scrollbar { width: 5px; }
-  .itemsGrid::-webkit-scrollbar-thumb { background: rgba(120,200,255,0.5); border-radius: 3px; }
-  .itemsGrid::-webkit-scrollbar-track { background: transparent; }
-
-  .itemCard {
-    aspect-ratio: 1;
-    border-radius: 14px;
-    border: 1.5px solid rgba(120,200,255,0.2);
-    background: rgba(20,40,70,0.5);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.18s;
-    padding: 6px;
-    min-height: 94px;
-  }
-  .itemCard:active { transform: scale(0.96); }
-  .itemCard.equipped {
-    border-color: #7ee0ff;
-    box-shadow: 0 0 20px rgba(100,220,255,0.5), inset 0 0 20px rgba(100,220,255,0.15);
-    background: rgba(30,60,100,0.6);
-  }
-  .itemCard.locked { opacity: 0.55; cursor: not-allowed; }
-  .itemCard.locked::after { content: '🔒'; position: absolute; top: 6px; right: 8px; font-size: 12px; }
-  .itemPreview {
-    width: 56%;
-    height: 52%;
-    border-radius: 50%;
-    margin-bottom: 5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 24px;
-  }
-  .itemName { font-size: 10px; color: #b8d0e8; text-align: center; line-height: 1.2; font-weight: 500; }
-  .itemPrice { font-size: 11px; color: #ffd94a; font-weight: 700; margin-top: 2px; }
-
-  #bonusGame {
-    position: absolute;
-    inset: 0;
-    background: rgba(5,12,22,0.97);
-    z-index: 50;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    text-align: center;
-  }
-  #bonusGame.open { display: flex; animation: panelIn 0.25s ease; }
-  #bonusGame h2 {
-    font-size: clamp(21px, 6vw, 24px);
-    color: #eaf6ff;
-    margin-bottom: 8px;
-    text-shadow: 0 0 24px rgba(120,220,255,0.6);
-  }
-  .bonusDesc {
-    font-size: clamp(12px, 3.6vw, 14px);
-    color: #8fb8dc;
-    margin-bottom: 18px;
-    line-height: 1.55;
-    max-width: 320px;
-    min-height: 42px;
-  }
-  #bonusArea {
-    width: min(300px, calc(100vw - 44px));
-    height: min(300px, calc(100vw - 44px));
-    position: relative;
-    background: rgba(20,40,70,0.4);
-    border-radius: 18px;
-    border: 1px solid rgba(120,200,255,0.25);
-    overflow: hidden;
-  }
-  #bonusFooter {
-    margin-top: 16px;
-    font-size: 14px;
-    color: #a0e8ff;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
+  .btnSecondary:active { transform: scale(0.96); background: rgba(40, 80, 130, 0.6); }
 
   .snowflake-bg {
     position: absolute;
-    color: rgba(200,230,255,0.45);
+    color: rgba(200, 230, 255, 0.42);
     pointer-events: none;
     animation: fall linear infinite;
     z-index: 1;
   }
-  @keyframes fall { to { transform: translateY(105dvh) rotate(360deg); } }
-
-  .bonusTarget {
-    position: absolute;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    cursor: pointer;
-    user-select: none;
-    touch-action: manipulation;
-    transition: transform 0.1s;
-    animation: pulse 0.8s ease-in-out infinite alternate;
-  }
-  .bonusTarget:active { transform: scale(0.85); }
-  @keyframes pulse { from{transform:scale(1);} to{transform:scale(1.12);} }
+  @keyframes fall { to { transform: translateY(100vh) rotate(360deg); } }
 </style>
 </head>
 <body>
+<video id="cameraFeed" autoplay playsinline muted></video>
+
 <div id="gameWrap">
   <canvas id="game"></canvas>
 
@@ -521,7 +332,6 @@
     <div class="hudRow">
       <div class="stat">🎯 <b id="score">0</b></div>
       <div class="stat">🧊 <b id="knives">6</b></div>
-      <div class="stat coin">🪙 <b id="coins">0</b></div>
     </div>
     <div id="roundTracker">
       <div class="roundDot" data-r="1"></div>
@@ -536,50 +346,22 @@
     </div>
   </div>
 
-  <button id="shopBtn" class="fab" title="Магазин">🏪</button>
-  <button id="wardrobeBtn" class="fab" title="Шкаф">🎁</button>
-
   <div id="levelBanner"></div>
-
-  <div id="wardrobe" class="panel">
-    <div class="panelHeader">
-      <h2>🎁 Шкаф</h2>
-      <button class="closeBtn" id="closeWardrobe">✕</button>
-    </div>
-    <div class="tabs">
-      <div class="tab active" data-tab="bg">🖼️ Фоны</div>
-      <div class="tab" data-tab="ball">🔴 Шары</div>
-      <div class="tab" data-tab="style">🎨 Стили</div>
-    </div>
-    <div class="itemsGrid" id="itemsGrid"></div>
-  </div>
-
-  <div id="shop" class="panel">
-    <div class="panelHeader">
-      <h2>🏪 Магазин <span class="coinsTag">🪙 <span id="shopCoins">0</span></span></h2>
-      <button class="closeBtn" id="closeShop">✕</button>
-    </div>
-    <div class="itemsGrid" id="shopGrid"></div>
-  </div>
-
-  <div id="bonusGame">
-    <h2 id="bonusTitle">🎁 Бонус!</h2>
-    <div class="bonusDesc" id="bonusDesc"></div>
-    <div id="bonusArea"></div>
-    <div id="bonusFooter"></div>
-  </div>
 
   <div id="overlay">
     <h1>❄️ ЛЕДЯНОЙ ШТОРМ</h1>
     <div class="subtitle">5 раундов • финальный босс</div>
-    <p>Нажимай на экран или пробел, чтобы бросать снаряды.<br>
-    Попадай в <b style="color:#ffd94a">золотые снежинки</b> на шаре — <b style="color:#ffd94a">+5 🪙</b> за каждую!<br>
+    <p>Нажимай на экран или пробел, чтобы бросать сосульки.<br>
+    Попадай в <b style="color:#ffd94a">золотые снежинки</b> на шаре — <b style="color:#ffd94a">+3 🎯</b> бонусных очка!<br>
     Пройди <b style="color:#7ee0ff">4 раунда</b> и одолей <b style="color:#ff6070">БОССА</b>!</p>
-    <button class="btnPrimary" id="startBtn">❄️ Начать игру</button>
+    <div class="btnGroup">
+      <button class="btnPrimary" id="startBtn">❄️ Начать игру</button>
+    </div>
   </div>
 </div>
 
 <script>
+const cameraFeed = document.getElementById('cameraFeed');
 const gameWrap = document.getElementById('gameWrap');
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -590,30 +372,11 @@ let dpr = 1;
 
 const scoreEl = document.getElementById('score');
 const knivesEl = document.getElementById('knives');
-const coinsEl = document.getElementById('coins');
 const overlay = document.getElementById('overlay');
 const levelBanner = document.getElementById('levelBanner');
 const bossBar = document.getElementById('bossBar');
 const bossFill = document.getElementById('bossFill');
 const bossSpeedLabel = document.getElementById('bossSpeedLabel');
-
-const wardrobeBtn = document.getElementById('wardrobeBtn');
-const wardrobe = document.getElementById('wardrobe');
-const closeWardrobe = document.getElementById('closeWardrobe');
-const itemsGrid = document.getElementById('itemsGrid');
-const tabsEls = document.querySelectorAll('#wardrobe .tab');
-
-const shopBtn = document.getElementById('shopBtn');
-const shop = document.getElementById('shop');
-const closeShop = document.getElementById('closeShop');
-const shopGrid = document.getElementById('shopGrid');
-const shopCoins = document.getElementById('shopCoins');
-
-const bonusGame = document.getElementById('bonusGame');
-const bonusTitle = document.getElementById('bonusTitle');
-const bonusDesc = document.getElementById('bonusDesc');
-const bonusArea = document.getElementById('bonusArea');
-const bonusFooter = document.getElementById('bonusFooter');
 
 const TOTAL_ROUNDS = 5;
 const ROUND_CONFIG = [
@@ -626,106 +389,29 @@ const ROUND_CONFIG = [
 
 const BARRIER_HITBOX_SCALE = 1.6;
 const BARRIER_HITBOX_RADIUS_EXTRA = 10;
-const BONUS_CHANCE = 0.45;
-const COINS_PER_ROUND = 2;
 
 const BOSS_SPEED_MIN = 0.35;
 const BOSS_SPEED_MAX = 1.85;
 const BOSS_PHASE_MIN = 1.2;
 const BOSS_PHASE_MAX = 3.0;
 
-const BALL_FLAKE_BONUS_COINS = 5;
-const BALL_FLAKE_BONUS_SCORE = 2;
+const BALL_FLAKE_BONUS_SCORE = 3;
 const BALL_FLAKE_ANGLE_THRESHOLD = 0.18;
 const BALL_FLAKE_RESPAWN_DELAY = 400;
+const ICICLE_SPEED = 16;
 
-const WEAPONS = [
-  { id: 'icicle', name: 'Сосулька', price: 0, speed: 16, unlocked: true },
-  { id: 'candy', name: 'Леденец', price: 15, speed: 15, unlocked: false },
-  { id: 'carrot', name: 'Морковка', price: 20, speed: 17, unlocked: false },
-  { id: 'candycane', name: 'Карамель', price: 25, speed: 16, unlocked: false },
-  { id: 'pinecone', name: 'Шишка', price: 30, speed: 15, unlocked: false },
-  { id: 'star', name: 'Звезда', price: 50, speed: 18, unlocked: false },
-];
+const DEFAULT_BALL = { c1: '#ff6b6b', c2: '#e63946', c3: '#8b1a1a' };
 
-const COSMETICS = {
-  backgrounds: [
-    { id: 'bg_default', name: 'Ночное небо', color1: '#0d2138', color2: '#1a3a5c', color3: '#2a4a6c', unlocked: true },
-    { id: 'bg_aurora', name: 'Северное сияние', color1: '#0a1a2e', color2: '#1a5a4c', color3: '#2a8a6c', unlocked: false },
-    { id: 'bg_fireplace', name: 'Камин', color1: '#1a0a0a', color2: '#5a2a1a', color3: '#8a4a2c', unlocked: false },
-    { id: 'bg_forest', name: 'Зимний лес', color1: '#0a1a0a', color2: '#1a4a2c', color3: '#2a6a4c', unlocked: false },
-    { id: 'bg_purple', name: 'Фиолетовая ночь', color1: '#1a0a2a', color2: '#3a1a5a', color3: '#5a2a8a', unlocked: false },
-    { id: 'bg_gold', name: 'Золотой зал', color1: '#2a1a0a', color2: '#6a4a1a', color3: '#9a7a2a', unlocked: false },
-  ],
-  balls: [
-    { id: 'ball_default', name: 'Классика', c1: '#ff6b6b', c2: '#e63946', c3: '#8b1a1a', unlocked: true },
-    { id: 'ball_gold', name: 'Золотой', c1: '#ffe97a', c2: '#e6b800', c3: '#8a6a00', unlocked: false },
-    { id: 'ball_ice', name: 'Ледяной', c1: '#a0e8ff', c2: '#4ab8e8', c3: '#1a5a8a', unlocked: false },
-    { id: 'ball_emerald', name: 'Изумруд', c1: '#7affa0', c2: '#2ab850', c3: '#0a6a20', unlocked: false },
-    { id: 'ball_purple', name: 'Аметист', c1: '#d0a0ff', c2: '#8a4ae8', c3: '#4a1a8a', unlocked: false },
-    { id: 'ball_white', name: 'Снежный', c1: '#ffffff', c2: '#c8d8e8', c3: '#8a9aac', unlocked: false },
-  ],
-  styles: [
-    { id: 'style_none', name: 'Без узора', icon: '⚪', unlocked: true },
-    { id: 'style_gingerbread', name: 'Пряник', icon: '🍪', unlocked: false },
-    { id: 'style_santa', name: 'Дед Мороз', icon: '🎅', unlocked: false },
-    { id: 'style_reindeer', name: 'Олень', icon: '🦌', unlocked: false },
-    { id: 'style_snowman', name: 'Снеговик', icon: '⛄', unlocked: false },
-    { id: 'style_tree', name: 'Ёлка', icon: '🎄', unlocked: false },
-    { id: 'style_star', name: 'Звезда', icon: '⭐', unlocked: false },
-  ],
-};
-
-let cosmeticsState = {
-  coins: 0,
-  equippedBg: 'bg_default',
-  equippedBall: 'ball_default',
-  equippedStyle: 'style_none',
-  equippedWeapon: 'icicle',
-};
-
-try {
-  const saved = localStorage.getItem('knifeHitSave_v3');
-  if (saved) {
-    const parsed = JSON.parse(saved);
-    COSMETICS.backgrounds.forEach(b => b.unlocked = parsed.backgrounds?.[b.id] ?? b.unlocked);
-    COSMETICS.balls.forEach(b => b.unlocked = parsed.balls?.[b.id] ?? b.unlocked);
-    COSMETICS.styles.forEach(b => b.unlocked = parsed.styles?.[b.id] ?? b.unlocked);
-    WEAPONS.forEach(b => b.unlocked = parsed.weapons?.[b.id] ?? b.unlocked);
-    cosmeticsState.coins = parsed.coins || 0;
-    cosmeticsState.equippedBg = parsed.equippedBg || 'bg_default';
-    cosmeticsState.equippedBall = parsed.equippedBall || 'ball_default';
-    cosmeticsState.equippedStyle = parsed.equippedStyle || 'style_none';
-    cosmeticsState.equippedWeapon = parsed.equippedWeapon || 'icicle';
-  }
-} catch (e) {}
-
-function saveCosmetics() {
-  const data = {
-    backgrounds: {},
-    balls: {},
-    styles: {},
-    weapons: {},
-    coins: cosmeticsState.coins,
-    equippedBg: cosmeticsState.equippedBg,
-    equippedBall: cosmeticsState.equippedBall,
-    equippedStyle: cosmeticsState.equippedStyle,
-    equippedWeapon: cosmeticsState.equippedWeapon,
-  };
-  COSMETICS.backgrounds.forEach(b => data.backgrounds[b.id] = b.unlocked);
-  COSMETICS.balls.forEach(b => data.balls[b.id] = b.unlocked);
-  COSMETICS.styles.forEach(b => data.styles[b.id] = b.unlocked);
-  WEAPONS.forEach(b => data.weapons[b.id] = b.unlocked);
-  try { localStorage.setItem('knifeHitSave_v3', JSON.stringify(data)); } catch (e) {}
-  coinsEl.textContent = cosmeticsState.coins;
-  shopCoins.textContent = cosmeticsState.coins;
+async function initCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    cameraFeed.srcObject = stream;
+  } catch (e) {}
 }
-
-function getEquippedBg() { return COSMETICS.backgrounds.find(b => b.id === cosmeticsState.equippedBg) || COSMETICS.backgrounds[0]; }
-function getEquippedBall() { return COSMETICS.balls.find(b => b.id === cosmeticsState.equippedBall) || COSMETICS.balls[0]; }
-function getEquippedStyle() { return COSMETICS.styles.find(b => b.id === cosmeticsState.equippedStyle) || COSMETICS.styles[0]; }
-function getEquippedWeapon() { return WEAPONS.find(b => b.id === cosmeticsState.equippedWeapon) || WEAPONS[0]; }
-function addCoins(n) { cosmeticsState.coins += n; saveCosmetics(); }
 
 function vibrate(pattern) {
   if (navigator.vibrate) {
@@ -742,7 +428,7 @@ function getLayoutMetrics() {
     targetX: W / 2,
     targetY: Math.round(H * 0.44),
     targetR: Math.round(90 * scale),
-    knifeStartY: Math.round(H - Math.max(105, H * 0.16)),
+    knifeStartY: Math.round(H - Math.max(95, H * 0.14)),
   };
 }
 
@@ -770,351 +456,8 @@ function resizeCanvas() {
   }
 }
 
-let currentTab = 'bg';
-function renderWardrobe() {
-  itemsGrid.innerHTML = '';
-  let list, equippedId;
-  if (currentTab === 'bg') { list = COSMETICS.backgrounds; equippedId = cosmeticsState.equippedBg; }
-  else if (currentTab === 'ball') { list = COSMETICS.balls; equippedId = cosmeticsState.equippedBall; }
-  else { list = COSMETICS.styles; equippedId = cosmeticsState.equippedStyle; }
-
-  list.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'itemCard';
-    if (!item.unlocked) card.classList.add('locked');
-    if (item.id === equippedId) card.classList.add('equipped');
-
-    const preview = document.createElement('div');
-    preview.className = 'itemPreview';
-    if (currentTab === 'bg') {
-      preview.style.background = `linear-gradient(180deg, ${item.color1}, ${item.color2}, ${item.color3})`;
-      preview.style.borderRadius = '10px';
-    } else if (currentTab === 'ball') {
-      preview.style.background = `radial-gradient(circle at 35% 35%, ${item.c1}, ${item.c2} 55%, ${item.c3})`;
-    } else {
-      preview.style.background = 'radial-gradient(circle at 35% 35%, #ff6b6b, #e63946 55%, #8b1a1a)';
-      preview.textContent = item.icon;
-    }
-    const name = document.createElement('div');
-    name.className = 'itemName';
-    name.textContent = item.name;
-    card.appendChild(preview);
-    card.appendChild(name);
-    card.onclick = () => {
-      if (!item.unlocked) return;
-      if (currentTab === 'bg') cosmeticsState.equippedBg = item.id;
-      else if (currentTab === 'ball') cosmeticsState.equippedBall = item.id;
-      else cosmeticsState.equippedStyle = item.id;
-      saveCosmetics();
-      renderWardrobe();
-      if (!state.running) renderStaticFrame();
-    };
-    itemsGrid.appendChild(card);
-  });
-}
-
-tabsEls.forEach(t => {
-  t.onclick = () => {
-    tabsEls.forEach(x => x.classList.remove('active'));
-    t.classList.add('active');
-    currentTab = t.dataset.tab;
-    renderWardrobe();
-  };
-});
-
-wardrobeBtn.onclick = (e) => {
-  e.stopPropagation();
-  renderWardrobe();
-  wardrobe.classList.add('open');
-};
-closeWardrobe.onclick = () => wardrobe.classList.remove('open');
-
-function renderShop() {
-  shopCoins.textContent = cosmeticsState.coins;
-  shopGrid.innerHTML = '';
-  WEAPONS.forEach(w => {
-    const card = document.createElement('div');
-    card.className = 'itemCard';
-    if (w.id === cosmeticsState.equippedWeapon) card.classList.add('equipped');
-    if (!w.unlocked) card.classList.add('locked');
-
-    const preview = document.createElement('div');
-    preview.className = 'itemPreview';
-    preview.style.background = 'rgba(0,0,0,0.3)';
-    preview.textContent = w.id === 'icicle' ? '🧊' : w.id === 'candy' ? '🍭' : w.id === 'carrot' ? '🥕' :
-                          w.id === 'candycane' ? '🍬' : w.id === 'pinecone' ? '🌰' : w.id === 'star' ? '⭐' : '❓';
-    preview.style.fontSize = '28px';
-
-    const name = document.createElement('div');
-    name.className = 'itemName';
-    name.textContent = w.name;
-
-    const price = document.createElement('div');
-    price.className = 'itemPrice';
-    if (!w.unlocked) price.textContent = `🪙 ${w.price}`;
-    else if (w.id === cosmeticsState.equippedWeapon) price.textContent = '✓ Надето';
-    else price.textContent = 'Надеть';
-
-    card.appendChild(preview);
-    card.appendChild(name);
-    card.appendChild(price);
-
-    card.onclick = () => {
-      if (!w.unlocked) {
-        if (cosmeticsState.coins >= w.price) {
-          cosmeticsState.coins -= w.price;
-          w.unlocked = true;
-          cosmeticsState.equippedWeapon = w.id;
-          saveCosmetics();
-          renderShop();
-          vibrate(25);
-        }
-      } else {
-        cosmeticsState.equippedWeapon = w.id;
-        saveCosmetics();
-        renderShop();
-      }
-    };
-    shopGrid.appendChild(card);
-  });
-}
-
-shopBtn.onclick = (e) => {
-  e.stopPropagation();
-  renderShop();
-  shop.classList.add('open');
-};
-closeShop.onclick = () => shop.classList.remove('open');
-
-let bonusState = null;
-
-function rollBonus() {
-  const lockedBg = COSMETICS.backgrounds.filter(b => !b.unlocked);
-  const lockedBall = COSMETICS.balls.filter(b => !b.unlocked);
-  const lockedStyle = COSMETICS.styles.filter(b => !b.unlocked);
-  if (lockedBg.length === 0 && lockedBall.length === 0 && lockedStyle.length === 0) return false;
-  return Math.random() < BONUS_CHANCE;
-}
-
-function startBonusGame() {
-  bonusGame.dataset.finished = '0';
-  stopBonusTimers();
-  const types = ['pop', 'catch', 'guess'];
-  const type = types[Math.floor(Math.random() * types.length)];
-  bonusGame.classList.add('open');
-  bonusArea.innerHTML = '';
-  bonusFooter.innerHTML = '';
-  bonusArea.style.display = '';
-  bonusArea.style.flexDirection = '';
-  bonusArea.style.justifyContent = '';
-  bonusArea.style.alignItems = '';
-  bonusArea.style.padding = '';
-  bonusArea.style.gap = '';
-  if (type === 'pop') startPopGame();
-  else if (type === 'catch') startCatchGame();
-  else startGuessGame();
-}
-
-function stopBonusTimers() {
-  if (!bonusState) return;
-  if (bonusState.timer) { clearInterval(bonusState.timer); bonusState.timer = null; }
-  if (bonusState.footerUpd) { clearInterval(bonusState.footerUpd); bonusState.footerUpd = null; }
-  if (bonusState.timeouts) { bonusState.timeouts.forEach(t => clearTimeout(t)); bonusState.timeouts = []; }
-  bonusState = null;
-}
-
-function finishBonusGame(won) {
-  if (bonusGame.dataset.finished === '1') return;
-  bonusGame.dataset.finished = '1';
-  stopBonusTimers();
-
-  if (won) {
-    vibrate([30, 40, 50]);
-    if (Math.random() < 0.5) {
-      const lockedBg = COSMETICS.backgrounds.filter(b => !b.unlocked);
-      const lockedBall = COSMETICS.balls.filter(b => !b.unlocked);
-      const lockedStyle = COSMETICS.styles.filter(b => !b.unlocked);
-      const pool = [];
-      lockedBg.forEach(b => pool.push({ type: 'bg', item: b, label: 'Фон' }));
-      lockedBall.forEach(b => pool.push({ type: 'ball', item: b, label: 'Шар' }));
-      lockedStyle.forEach(b => pool.push({ type: 'style', item: b, label: 'Стиль' }));
-      if (pool.length > 0) {
-        const pick = pool[Math.floor(Math.random() * pool.length)];
-        pick.item.unlocked = true;
-        saveCosmetics();
-        bonusTitle.textContent = '🎉 Победа!';
-        bonusDesc.innerHTML = `Ты открыл:<br><b style="color:#7ee0ff;font-size:16px">${pick.item.name}</b><br><small style="color:#aad">${pick.label}</small>`;
-      } else {
-        const reward = 20;
-        addCoins(reward);
-        bonusTitle.textContent = '🎉 Победа!';
-        bonusDesc.innerHTML = `Ты получил:<br><b style="color:#ffd700;font-size:20px">🪙 +${reward}</b>`;
-      }
-    } else {
-      const reward = 10 + Math.floor(Math.random() * 15);
-      addCoins(reward);
-      bonusTitle.textContent = '🎉 Победа!';
-      bonusDesc.innerHTML = `Ты получил:<br><b style="color:#ffd700;font-size:20px">🪙 +${reward}</b>`;
-    }
-  } else {
-    bonusTitle.textContent = '😔 Не вышло';
-    bonusDesc.textContent = 'Попробуй ещё раз в следующем раунде!';
-  }
-
-  bonusArea.innerHTML = '';
-  bonusFooter.innerHTML = '<button id="bonusContinue" class="btnPrimary" style="padding:12px 32px;font-size:15px">Продолжить</button>';
-  document.getElementById('bonusContinue').onclick = () => {
-    bonusGame.classList.remove('open');
-    bonusGame.dataset.finished = '0';
-    stopBonusTimers();
-  };
-}
-
-function startPopGame() {
-  bonusTitle.textContent = '🎈 Лопни шары!';
-  bonusDesc.textContent = 'Успей нажать на 5 шаров за 6 секунд!';
-  let popped = 0;
-  const target = 5;
-  const timeLimit = 6000;
-  const startTime = Date.now();
-  const areaSize = bonusArea.clientWidth || 280;
-
-  const counterSpan = document.createElement('span');
-  counterSpan.id = 'popCounter';
-  counterSpan.textContent = `0 / ${target}  ⏱ 6с`;
-  bonusFooter.appendChild(counterSpan);
-
-  const timer = setInterval(() => {
-    if (bonusGame.dataset.finished === '1') return;
-    const left = Math.max(0, Math.ceil((timeLimit - (Date.now() - startTime)) / 1000));
-    counterSpan.textContent = `${popped} / ${target}  ⏱ ${left}с`;
-    if (Date.now() - startTime > timeLimit) finishBonusGame(popped >= target);
-  }, 100);
-
-  function spawnBall() {
-    if (bonusGame.dataset.finished === '1') return;
-    if (popped >= target) return;
-    if (Date.now() - startTime > timeLimit) return;
-    const ball = document.createElement('div');
-    ball.className = 'bonusTarget';
-    const size = Math.round(areaSize * 0.18 + Math.random() * 16);
-    ball.style.width = size + 'px';
-    ball.style.height = size + 'px';
-    ball.style.left = Math.max(0, Math.random() * (areaSize - size)) + 'px';
-    ball.style.top = Math.max(0, Math.random() * (areaSize - size)) + 'px';
-    ball.style.background = `radial-gradient(circle at 35% 35%, ${['#ff6b6b','#ffd700','#4ab8e8','#2ab850','#8a4ae8'][popped % 5]}, rgba(0,0,0,0.3))`;
-    ball.onpointerdown = (e) => {
-      e.preventDefault();
-      if (bonusGame.dataset.finished === '1') return;
-      vibrate(15);
-      popped++;
-      ball.remove();
-      if (popped >= target) finishBonusGame(true);
-      else spawnBall();
-    };
-    bonusArea.appendChild(ball);
-  }
-  spawnBall();
-  bonusState = { timer };
-}
-
-function startCatchGame() {
-  bonusTitle.textContent = '🧊 Поймай сосульку!';
-  bonusDesc.textContent = 'Нажми на сосульку 5 раз, но она движется!';
-  let clicks = 0;
-  const target = 5;
-  const areaSize = bonusArea.clientWidth || 280;
-  const targetSize = 62;
-  const maxPos = Math.max(20, areaSize - targetSize - 10);
-
-  const counterSpan = document.createElement('span');
-  counterSpan.id = 'catchCounter';
-  counterSpan.textContent = `0 / ${target}`;
-  bonusFooter.appendChild(counterSpan);
-
-  const icicle = document.createElement('div');
-  icicle.className = 'bonusTarget';
-  icicle.style.width = targetSize + 'px';
-  icicle.style.height = targetSize + 'px';
-  icicle.style.background = 'radial-gradient(circle at 35% 35%, #a0e8ff, #4ab8e8)';
-  icicle.textContent = '🧊';
-  icicle.style.fontSize = '32px';
-  icicle.style.transition = 'left 0.28s ease, top 0.28s ease';
-  icicle.style.left = Math.round(maxPos / 2) + 'px';
-  icicle.style.top = Math.round(maxPos / 2) + 'px';
-  icicle.style.animation = 'none';
-
-  function moveIcicle() {
-    icicle.style.left = Math.round(Math.random() * maxPos) + 'px';
-    icicle.style.top = Math.round(Math.random() * maxPos) + 'px';
-  }
-  icicle.onpointerdown = (e) => {
-    e.preventDefault();
-    if (bonusGame.dataset.finished === '1') return;
-    vibrate(15);
-    clicks++;
-    counterSpan.textContent = `${clicks} / ${target}`;
-    if (clicks >= target) {
-      icicle.remove();
-      finishBonusGame(true);
-      return;
-    }
-    moveIcicle();
-  };
-  bonusArea.appendChild(icicle);
-
-  const footerUpd = setInterval(() => {
-    if (bonusGame.dataset.finished === '1') return;
-    counterSpan.textContent = `${clicks} / ${target}`;
-  }, 150);
-  bonusState = { footerUpd };
-}
-
-function startGuessGame() {
-  bonusTitle.textContent = '🎁 Найди подарок!';
-  bonusDesc.textContent = 'Выбери один из трёх сундуков — в одном приз!';
-  bonusFooter.textContent = 'Нажми на сундук';
-  const areaSize = bonusArea.clientWidth || 280;
-  const chestSize = Math.min(80, Math.floor((areaSize - 44) / 3));
-
-  bonusArea.style.display = 'flex';
-  bonusArea.style.flexDirection = 'row';
-  bonusArea.style.justifyContent = 'space-around';
-  bonusArea.style.alignItems = 'center';
-  bonusArea.style.padding = '12px';
-  bonusArea.style.gap = '8px';
-
-  const winner = Math.floor(Math.random() * 3);
-  for (let i = 0; i < 3; i++) {
-    const chest = document.createElement('div');
-    chest.className = 'bonusTarget';
-    chest.style.position = 'relative';
-    chest.style.width = chestSize + 'px';
-    chest.style.height = chestSize + 'px';
-    chest.style.background = 'radial-gradient(circle at 35% 35%, #ffd700, #8a6a00)';
-    chest.textContent = '🎁';
-    chest.style.fontSize = Math.round(chestSize * 0.5) + 'px';
-    chest.style.animation = 'none';
-    chest.onpointerdown = (e) => {
-      e.preventDefault();
-      if (bonusGame.dataset.finished === '1') return;
-      vibrate(20);
-      bonusArea.querySelectorAll('.bonusTarget').forEach(c => c.onpointerdown = null);
-      if (i === winner) {
-        chest.textContent = '🎉';
-        finishBonusGame(true);
-      } else {
-        chest.textContent = '💨';
-        const t = setTimeout(() => finishBonusGame(false), 400);
-        bonusState = { timeouts: [t] };
-      }
-    };
-    bonusArea.appendChild(chest);
-  }
-}
-
 function createSnow() {
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 24; i++) {
     const s = document.createElement('div');
     s.className = 'snowflake-bg';
     s.textContent = ['❄', '❅', '❆', '•'][Math.floor(Math.random() * 4)];
@@ -1194,19 +537,21 @@ function updateRoundTracker() {
   });
 }
 
-function startGame() {
-  const cfg = ROUND_CONFIG[0];
+function startGame(startRound = 1, initialScore = 0) {
+  const safeRound = Math.max(1, Math.min(TOTAL_ROUNDS, startRound));
+  const cfg = ROUND_CONFIG[safeRound - 1];
   const m = getLayoutMetrics();
   state = {
     running: true,
-    score: 0,
-    round: 1,
+    score: initialScore,
+    roundStartScore: initialScore,
+    round: safeRound,
     victory: false,
-    isBoss: false,
-    bossTotal: 0,
+    isBoss: !!cfg.isBoss,
+    bossTotal: cfg.knives,
     bossSpeedMult: 1,
     bossSpeedTarget: 1,
-    bossSpeedTimer: 0,
+    bossSpeedTimer: 0.8,
     knivesPerRound: cfg.knives,
     knivesLeft: cfg.knives,
     angle: 0,
@@ -1217,8 +562,8 @@ function startGame() {
     targetY: m.targetY,
     knifeStartY: m.knifeStartY,
     stuckKnives: [],
-    barriers: generateBarriers(1),
-    ballSnowflakes: generateBallSnowflakes(1),
+    barriers: generateBarriers(safeRound),
+    ballSnowflakes: generateBallSnowflakes(safeRound),
     flyingKnife: null,
     gameOver: false,
     shake: 0,
@@ -1227,16 +572,11 @@ function startGame() {
     flashBarrier: 0,
     snowflakes: [],
     snowflakeTimer: 1.5,
-    coinPopups: [],
+    scorePopups: [],
   };
   updateHUD();
   updateRoundTracker();
-  bossBar.classList.remove('show');
   overlay.classList.add('hidden');
-  wardrobe.classList.remove('open');
-  shop.classList.remove('open');
-  bonusGame.classList.remove('open');
-  stopBonusTimers();
   lastTime = 0;
   requestAnimationFrame(loop);
 }
@@ -1244,7 +584,6 @@ function startGame() {
 function updateHUD() {
   scoreEl.textContent = state.score;
   knivesEl.textContent = state.knivesLeft;
-  coinsEl.textContent = cosmeticsState.coins;
   if (state.isBoss && state.running && !state.gameOver && state.bossTotal > 0) {
     bossBar.classList.add('show');
     const pct = Math.max(0, (state.knivesLeft / state.bossTotal) * 100);
@@ -1259,23 +598,22 @@ function nextRound() {
   if (state.round >= TOTAL_ROUNDS) { victory(); return; }
 
   state.round++;
+  state.roundStartScore = state.score;
   state.roundTransition = true;
   const cfg = ROUND_CONFIG[state.round - 1];
-  const coinReward = COINS_PER_ROUND + Math.floor(state.round / 2);
-  addCoins(coinReward);
 
   if (cfg.isBoss) {
     levelBanner.classList.add('bossMode');
-    levelBanner.innerHTML = `👹 БОСС 👹<small>Финальный раунд • ${cfg.knives} 🧊 • +${coinReward} 🪙</small>`;
+    levelBanner.innerHTML = `👹 БОСС 👹<small>Финальный раунд • ${cfg.knives} 🧊</small>`;
   } else {
     levelBanner.classList.remove('bossMode');
-    levelBanner.innerHTML = `Раунд ${state.round}<small>+${coinReward} 🪙</small>`;
+    levelBanner.innerHTML = `Раунд ${state.round}<small>Приготовься!</small>`;
   }
   levelBanner.classList.add('show');
   setTimeout(() => {
     levelBanner.classList.remove('show');
     levelBanner.classList.remove('bossMode');
-  }, 1400);
+  }, 1300);
 
   updateRoundTracker();
 
@@ -1297,11 +635,7 @@ function nextRound() {
     state.snowflakes = [];
     state.snowflakeTimer = 1.5;
     updateHUD();
-
-    if (!cfg.isBoss && rollBonus()) {
-      setTimeout(() => startBonusGame(), 400);
-    }
-  }, 1400);
+  }, 1300);
 }
 
 function victory() {
@@ -1314,37 +648,31 @@ function victory() {
   bossBar.classList.remove('show');
   vibrate([40, 60, 40, 60, 80]);
 
-  const bonus = beatBoss ? 50 : 25;
-  addCoins(bonus);
-
   setTimeout(() => {
     overlay.innerHTML = `
       <h1 class="${beatBoss ? 'bossWin' : ''}">${beatBoss ? '👑 БОСС ПОВЕРЖЕН!' : '🏆 ПОБЕДА!'}</h1>
       <div class="subtitle">${beatBoss ? 'Финальный босс пал' : 'Все раунды пройдены'}</div>
       <p style="font-size:36px;margin-bottom:10px;letter-spacing:8px">${beatBoss ? '👑 ⚔️ 🏆' : '⭐ ⭐ ⭐'}</p>
-      <p>Очки: <b style="color:#7ee0ff;font-size:22px">${state.score}</b><br>
-      Бонус за прохождение: <b style="color:#ffd700">🪙 +${bonus}</b><br>
-      Всего монет: <b style="color:#ffd700">🪙 ${cosmeticsState.coins}</b></p>
-      <button class="btnPrimary" id="startBtn">🔄 Играть снова</button>
+      <p>Итоговый счёт: <b style="color:#7ee0ff;font-size:24px">${state.score}</b></p>
+      <div class="btnGroup">
+        <button class="btnPrimary" id="restartFullBtn">🔄 Играть заново</button>
+      </div>
     `;
     overlay.classList.remove('hidden');
-    document.getElementById('startBtn').onclick = startGame;
+    document.getElementById('restartFullBtn').onclick = () => startGame(1, 0);
   }, 700);
 }
 
 function throwKnife() {
   if (!state.running || state.gameOver || state.roundTransition) return;
-  if (bonusGame.classList.contains('open') || wardrobe.classList.contains('open') || shop.classList.contains('open')) return;
   if (state.flyingKnife) return;
   if (state.knivesLeft <= 0) return;
   state.knivesLeft--;
-  const weapon = getEquippedWeapon();
   const speedScale = Math.max(0.85, H / 700);
   state.flyingKnife = {
     x: W / 2,
     y: state.knifeStartY,
-    vy: -weapon.speed * speedScale,
-    weaponId: weapon.id
+    vy: -ICICLE_SPEED * speedScale
   };
   updateHUD();
 }
@@ -1400,16 +728,18 @@ function checkHit() {
     const dys = fk.y - pos.y;
     if (Math.sqrt(dxs * dxs + dys * dys) < 24 * s) {
       sf.alive = false;
-      addCoins(3);
+      state.score += 2;
       vibrate(25);
-      state.coinPopups.push({ x: pos.x, y: pos.y, text: '+3 🪙', life: 1 });
+      state.scorePopups.push({ x: pos.x, y: pos.y, text: '+2 🎯', life: 1 });
       for (let j = 0; j < 15; j++) {
         state.particles.push({
-          x: pos.x, y: pos.y,
+          x: pos.x,
+          y: pos.y,
           vx: (Math.random() - 0.5) * 8,
           vy: (Math.random() - 0.5) * 8,
-          life: 1, size: (2 + Math.random() * 3) * s,
-          color: '#e0f6ff', isShard: true,
+          life: 1,
+          size: (2 + Math.random() * 3) * s,
+          color: '#e0f6ff',
           rot: Math.random() * Math.PI * 2,
           rotSpeed: (Math.random() - 0.5) * 0.4,
         });
@@ -1454,7 +784,6 @@ function checkHit() {
         if (diff < BALL_FLAKE_ANGLE_THRESHOLD) {
           sf.alive = false;
           hitBonusFlake = true;
-          addCoins(BALL_FLAKE_BONUS_COINS);
           state.score += BALL_FLAKE_BONUS_SCORE;
 
           const flakeWorldAngle = sf.angle + state.angle;
@@ -1462,21 +791,22 @@ function checkHit() {
           const wx = state.targetX + Math.cos(flakeWorldAngle) * flakeRad;
           const wy = state.targetY + Math.sin(flakeWorldAngle) * flakeRad;
 
-          state.coinPopups.push({
+          state.scorePopups.push({
             x: wx,
             y: wy,
-            text: `+${BALL_FLAKE_BONUS_COINS} 🪙`,
+            text: `+${BALL_FLAKE_BONUS_SCORE} 🎯`,
             life: 1.3
           });
 
           for (let j = 0; j < 22; j++) {
             state.particles.push({
-              x: wx, y: wy,
+              x: wx,
+              y: wy,
               vx: (Math.random() - 0.5) * 10,
               vy: (Math.random() - 0.5) * 10,
-              life: 1, size: (2 + Math.random() * 4) * s,
+              life: 1,
+              size: (2 + Math.random() * 4) * s,
               color: Math.random() > 0.4 ? '#ffe97a' : '#ffffff',
-              isShard: true,
               rot: Math.random() * Math.PI * 2,
               rotSpeed: (Math.random() - 0.5) * 0.5,
             });
@@ -1496,7 +826,7 @@ function checkHit() {
     }
 
     vibrate(hitBonusFlake ? [20, 30, 30] : 14);
-    state.stuckKnives.push({ angle: localAngle, weaponId: fk.weaponId });
+    state.stuckKnives.push({ angle: localAngle });
     state.flyingKnife = null;
     state.score++;
     updateHUD();
@@ -1535,20 +865,28 @@ function gameOver(reason = 'knife', hitAngle = null, barrier = null) {
     spawnParticles(state.targetX, state.targetY, true);
   }
 
+  const savedRound = state.round;
+  const savedScore = state.roundStartScore;
+  const roundLabel = state.isBoss ? 'БОССА' : `раунда ${savedRound}`;
+
   setTimeout(() => {
     const msg = reason === 'barrier' ? '🧊 Врезался в перегородку!' : '💥 Разбилась о сосульку!';
-    const passed = state.round - 1;
     overlay.innerHTML = `
       <h1>${msg}</h1>
-      <div class="subtitle">Игра окончена</div>
+      <div class="subtitle">${state.isBoss ? 'Финальный раунд • БОСС' : `Раунд ${savedRound} из ${TOTAL_ROUNDS}`}</div>
       <p>Твой результат:<br>
-      <b style="font-size:32px;color:#7ee0ff">${state.score}</b> очков<br>
-      <span style="color:#aad;font-size:14px">Пройдено раундов: <b style="color:#fff">${passed} / 4</b>${state.isBoss ? ' • <b style="color:#ff6070">БОСС</b>' : ''}</span><br>
-      <span style="color:#ffd700;font-size:15px">🪙 Всего монет: ${cosmeticsState.coins}</span></p>
-      <button class="btnPrimary" id="startBtn">🔄 Попробовать снова</button>
+      <b style="font-size:32px;color:#7ee0ff">${state.score}</b> очков</p>
+      <div class="btnGroup">
+        <button class="btnPrimary" id="retryRoundBtn">🔄 Продолжить с ${roundLabel}</button>
+        ${savedRound > 1 ? '<button class="btnSecondary" id="restartFirstBtn">Начать с 1 раунда</button>' : ''}
+      </div>
     `;
     overlay.classList.remove('hidden');
-    document.getElementById('startBtn').onclick = startGame;
+    document.getElementById('retryRoundBtn').onclick = () => startGame(savedRound, savedScore);
+    const restartFirstBtn = document.getElementById('restartFirstBtn');
+    if (restartFirstBtn) {
+      restartFirstBtn.onclick = () => startGame(1, 0);
+    }
   }, 500);
 }
 
@@ -1565,7 +903,6 @@ function spawnParticles(x, y, big = false, icy = false) {
       size: (2 + Math.random() * 5) * s,
       color: icy ? (Math.random() > 0.5 ? '#a8f0ff' : '#ffffff')
                  : (Math.random() > 0.5 ? '#ffffff' : '#7ee0ff'),
-      isShard: true,
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 0.3,
     });
@@ -1586,126 +923,6 @@ function shadeColor(hex, amount) {
     b = Math.round(b * f);
   }
   return `rgb(${r},${g},${b})`;
-}
-
-function drawBallStyle(styleId, r) {
-  if (styleId === 'style_none') return;
-  ctx.save();
-  if (styleId === 'style_gingerbread') {
-    ctx.save();
-    ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = '#fff8e8';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    for (let a = 0; a < Math.PI * 2; a += 0.1) {
-      const rad = r * 0.72 + Math.sin(a * 6) * 5;
-      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-      if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.stroke();
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + 0.3;
-      const rad = r * 0.55;
-      ctx.fillStyle = '#fff8e8';
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * rad, Math.sin(a) * rad, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  else if (styleId === 'style_santa') {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(0, r * 0.25, r * 0.55, 0, Math.PI); ctx.fill();
-    ctx.fillStyle = '#ffd8b8';
-    ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.42, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d02020';
-    ctx.beginPath(); ctx.arc(0, -r * 0.25, r * 0.48, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-r * 0.5, -r * 0.28, r, r * 0.15);
-    ctx.beginPath(); ctx.arc(r * 0.35, -r * 0.6, r * 0.13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(-r * 0.15, -r * 0.02, 4, 0, Math.PI * 2);
-    ctx.arc(r * 0.15, -r * 0.02, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e84040';
-    ctx.beginPath(); ctx.arc(0, r * 0.12, 5, 0, Math.PI * 2); ctx.fill();
-  }
-  else if (styleId === 'style_reindeer') {
-    ctx.strokeStyle = '#8a5a2a';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.3, -r * 0.5); ctx.lineTo(-r * 0.45, -r * 0.85);
-    ctx.moveTo(-r * 0.38, -r * 0.7); ctx.lineTo(-r * 0.55, -r * 0.72);
-    ctx.moveTo(r * 0.3, -r * 0.5); ctx.lineTo(r * 0.45, -r * 0.85);
-    ctx.moveTo(r * 0.38, -r * 0.7); ctx.lineTo(r * 0.55, -r * 0.72);
-    ctx.stroke();
-    ctx.fillStyle = '#c08050';
-    ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(-r * 0.18, -r * 0.08, 5, 0, Math.PI * 2);
-    ctx.arc(r * 0.18, -r * 0.08, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e63946';
-    ctx.beginPath(); ctx.arc(0, r * 0.3, r * 0.13, 0, Math.PI * 2); ctx.fill();
-  }
-  else if (styleId === 'style_snowman') {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(0, -r * 0.35, r * 0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(0, r * 0.15, r * 0.42, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1a1a1a';
-    ctx.beginPath();
-    ctx.arc(-r * 0.12, -r * 0.42, 3.5, 0, Math.PI * 2);
-    ctx.arc(r * 0.12, -r * 0.42, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ff8c1a';
-    ctx.beginPath();
-    ctx.moveTo(0, -r * 0.3); ctx.lineTo(r * 0.22, -r * 0.18); ctx.lineTo(0, -r * 0.22);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#d02020';
-    ctx.fillRect(-r * 0.4, -r * 0.12, r * 0.8, r * 0.1);
-  }
-  else if (styleId === 'style_tree') {
-    ctx.fillStyle = '#2a6a3c';
-    for (let i = 0; i < 3; i++) {
-      const yOff = -r * 0.4 + i * r * 0.3;
-      const width = r * 0.3 + i * r * 0.18;
-      ctx.beginPath();
-      ctx.moveTo(0, yOff); ctx.lineTo(-width, yOff + r * 0.4); ctx.lineTo(width, yOff + r * 0.4);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.fillStyle = '#6a3a1a';
-    ctx.fillRect(-r * 0.08, r * 0.45, r * 0.16, r * 0.18);
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
-      const a2 = a + Math.PI / 5;
-      const R1 = r * 0.14, R2 = r * 0.07;
-      if (i === 0) ctx.moveTo(Math.cos(a) * R1, -r * 0.55 + Math.sin(a) * R1);
-      else ctx.lineTo(Math.cos(a) * R1, -r * 0.55 + Math.sin(a) * R1);
-      ctx.lineTo(Math.cos(a2) * R2, -r * 0.55 + Math.sin(a2) * R2);
-    }
-    ctx.closePath(); ctx.fill();
-  }
-  else if (styleId === 'style_star') {
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5;
-      const R = i % 2 === 0 ? r * 0.65 : r * 0.28;
-      const px = Math.cos(a) * R, py = Math.sin(a) * R;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#ffaa00';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawCrystalBall(r, ball) {
@@ -1778,8 +995,6 @@ function drawCrystalBall(r, ball) {
 
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
   ctx.beginPath(); ctx.arc(-r * 0.22, -r * 0.28, r * 0.07, 0, Math.PI * 2); ctx.fill();
-
-  return verts;
 }
 
 function drawBallSnowflakes(r) {
@@ -1979,138 +1194,38 @@ function drawBossFace(r) {
   ctx.restore();
 }
 
-function drawWeaponAt(x, y, weaponId, isFlying) {
+function drawIcicleAt(x, y, isFlying) {
   ctx.save();
   ctx.translate(x, y);
-  if (isFlying) { ctx.shadowColor = '#a8e8ff'; ctx.shadowBlur = 12; }
-
-  if (weaponId === 'icicle' || !weaponId) {
-    const grad = ctx.createLinearGradient(0, -34, 0, 10);
-    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
-    grad.addColorStop(0.35, 'rgba(200,240,255,0.85)');
-    grad.addColorStop(0.7, 'rgba(140,210,255,0.85)');
-    grad.addColorStop(1, 'rgba(90,170,230,0.9)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, -34);
-    ctx.quadraticCurveTo(4, -20, 5, -6);
-    ctx.quadraticCurveTo(6, 4, 4, 10);
-    ctx.quadraticCurveTo(0, 14, -4, 10);
-    ctx.quadraticCurveTo(-6, 4, -5, -6);
-    ctx.quadraticCurveTo(-4, -20, 0, -34);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-1, -30); ctx.quadraticCurveTo(-3, -14, -3, -2); ctx.stroke();
-    ctx.fillStyle = 'rgba(150,220,255,0.9)';
-    ctx.beginPath(); ctx.ellipse(0, 11, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  if (isFlying) {
+    ctx.shadowColor = '#a8e8ff';
+    ctx.shadowBlur = 12;
   }
-  else if (weaponId === 'candy') {
-    ctx.fillStyle = '#e8e8e8';
-    ctx.fillRect(-1.5, 0, 3, 22);
-    const grad = ctx.createRadialGradient(-4, -20, 2, 0, -18, 16);
-    grad.addColorStop(0, '#ffb0d0');
-    grad.addColorStop(0.5, '#ff6b9d');
-    grad.addColorStop(1, '#c01860');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.arc(0, -18, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let t = 0; t < Math.PI * 4; t += 0.1) {
-      const rr = t * 1.2;
-      if (rr > 14) break;
-      const px = Math.cos(t) * rr, py = -18 + Math.sin(t) * rr;
-      if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-  }
-  else if (weaponId === 'carrot') {
-    const grad = ctx.createLinearGradient(0, -30, 0, 15);
-    grad.addColorStop(0, '#ffb060');
-    grad.addColorStop(0.5, '#ff8c1a');
-    grad.addColorStop(1, '#c05a00');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.moveTo(0, -32);
-    ctx.quadraticCurveTo(6, -20, 8, -5);
-    ctx.quadraticCurveTo(9, 5, 6, 12);
-    ctx.quadraticCurveTo(0, 16, -6, 12);
-    ctx.quadraticCurveTo(-9, 5, -8, -5);
-    ctx.quadraticCurveTo(-6, -20, 0, -32);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(200,90,0,0.7)';
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 5; i++) {
-      const yy = -22 + i * 7;
-      ctx.beginPath();
-      ctx.moveTo(-5, yy); ctx.lineTo(0, yy + 2); ctx.lineTo(5, yy);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#2a8a3c';
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = 'round';
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      ctx.moveTo(0, -30); ctx.quadraticCurveTo(i * 5, -38, i * 8, -42);
-      ctx.stroke();
-    }
-  }
-  else if (weaponId === 'candycane') {
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 14); ctx.lineTo(0, -18); ctx.arc(-6, -18, 8, 0, Math.PI, true);
-    ctx.stroke();
-    ctx.strokeStyle = '#e63946';
-    ctx.lineWidth = 8;
-    for (let i = 0; i < 5; i++) {
-      const yy = 10 - i * 8;
-      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(0, yy - 4); ctx.stroke();
-    }
-  }
-  else if (weaponId === 'pinecone') {
-    const grad = ctx.createLinearGradient(0, -28, 0, 14);
-    grad.addColorStop(0, '#a06a3a');
-    grad.addColorStop(0.5, '#8a5a2a');
-    grad.addColorStop(1, '#5a3a1a');
-    ctx.fillStyle = grad;
-    ctx.beginPath(); ctx.ellipse(0, -7, 10, 22, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#6a3a1a';
-    for (let row = 0; row < 5; row++) {
-      for (let col = -1; col <= 1; col++) {
-        const cy = -22 + row * 7 + (col === 0 ? 3 : 0);
-        const cx = col * 5;
-        ctx.beginPath(); ctx.ellipse(cx, cy, 3, 2, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-    ctx.fillStyle = '#4a2a10';
-    ctx.fillRect(-1, -34, 2, 6);
-  }
-  else if (weaponId === 'star') {
-    const grad = ctx.createRadialGradient(-3, -8, 2, 0, -5, 22);
-    grad.addColorStop(0, '#fff9b0');
-    grad.addColorStop(0.5, '#ffd700');
-    grad.addColorStop(1, '#c0a000');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5;
-      const R = i % 2 === 0 ? 22 : 9;
-      const px = Math.cos(a) * R, py = -5 + Math.sin(a) * R;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#a08800';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
+  const grad = ctx.createLinearGradient(0, -34, 0, 10);
+  grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.35, 'rgba(200,240,255,0.85)');
+  grad.addColorStop(0.7, 'rgba(140,210,255,0.85)');
+  grad.addColorStop(1, 'rgba(90,170,230,0.9)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, -34);
+  ctx.quadraticCurveTo(4, -20, 5, -6);
+  ctx.quadraticCurveTo(6, 4, 4, 10);
+  ctx.quadraticCurveTo(0, 14, -4, 10);
+  ctx.quadraticCurveTo(-6, 4, -5, -6);
+  ctx.quadraticCurveTo(-4, -20, 0, -34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(-1, -30);
+  ctx.quadraticCurveTo(-3, -14, -3, -2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(150,220,255,0.9)';
+  ctx.beginPath();
+  ctx.ellipse(0, 11, 5, 3.5, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -2124,7 +1239,7 @@ function drawStuckKnife(knife) {
   ctx.translate(radialPos, 0);
   ctx.rotate(-Math.PI / 2);
   ctx.scale(s, s);
-  drawWeaponAt(0, 0, knife.weaponId || 'icicle', false);
+  drawIcicleAt(0, 0, false);
   ctx.restore();
 }
 
@@ -2178,8 +1293,8 @@ function drawBarrier(cx, cy, r, angle, width, isBoss) {
 
   const iceGrad = ctx.createLinearGradient(innerR, 0, outerR, 0);
   if (isBoss) {
-    iceGrad.addColorStop(0, 'rgba(255,80,100,0.6)');
-    iceGrad.addColorStop(0.5, 'rgba(255,130,150,0.8)');
+    iceGrad.addColorStop(0, 'rgba(255,80,100,0.65)');
+    iceGrad.addColorStop(0.5, 'rgba(255,130,150,0.85)');
     iceGrad.addColorStop(1, 'rgba(255,200,210,0.95)');
   } else {
     iceGrad.addColorStop(0, 'rgba(120,200,255,0.75)');
@@ -2223,8 +1338,6 @@ function drawBarrier(cx, cy, r, angle, width, isBoss) {
 
 function drawTarget() {
   const x = state.targetX, y = state.targetY, r = state.targetR;
-  const ball = getEquippedBall();
-  const style = getEquippedStyle();
 
   ctx.save();
   ctx.translate(x, y);
@@ -2240,7 +1353,7 @@ function drawTarget() {
     glow.addColorStop(0, `rgba(${cr},${cg},${cb},0.55)`);
     glow.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
   } else {
-    glow.addColorStop(0, 'rgba(130,220,255,0.35)');
+    glow.addColorStop(0, 'rgba(130,220,255,0.38)');
     glow.addColorStop(1, 'rgba(130,220,255,0)');
   }
   ctx.fillStyle = glow;
@@ -2268,16 +1381,7 @@ function drawTarget() {
     drawBossFace(r);
     ctx.restore();
   } else {
-    const verts = drawCrystalBall(r, ball);
-    if (style.id !== 'style_none') {
-      ctx.save();
-      ctx.beginPath();
-      verts.forEach((v, i) => { i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y); });
-      ctx.closePath();
-      ctx.clip();
-      drawBallStyle(style.id, r);
-      ctx.restore();
-    }
+    drawCrystalBall(r, DEFAULT_BALL);
     drawBallSnowflakes(r);
   }
 
@@ -2293,24 +1397,23 @@ function drawTarget() {
 }
 
 function drawBackground() {
-  const bg = getEquippedBg();
   const s = state.scale || 1;
   const g = ctx.createLinearGradient(0, 0, 0, H);
   if (state.isBoss) {
-    g.addColorStop(0, '#1a0408');
-    g.addColorStop(0.6, '#3a0a18');
-    g.addColorStop(1, '#5a1020');
+    g.addColorStop(0, 'rgba(32, 6, 14, 0.56)');
+    g.addColorStop(0.6, 'rgba(64, 12, 26, 0.62)');
+    g.addColorStop(1, 'rgba(92, 18, 36, 0.68)');
   } else {
-    g.addColorStop(0, bg.color1);
-    g.addColorStop(0.6, bg.color2);
-    g.addColorStop(1, bg.color3);
+    g.addColorStop(0, 'rgba(13, 33, 56, 0.50)');
+    g.addColorStop(0.6, 'rgba(26, 58, 92, 0.56)');
+    g.addColorStop(1, 'rgba(42, 74, 108, 0.64)');
   }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
   ctx.translate(W / 2, H / 2);
-  ctx.globalAlpha = 0.05;
+  ctx.globalAlpha = 0.06;
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 3;
   for (let i = 0; i < 8; i++) {
@@ -2322,12 +1425,6 @@ function drawBackground() {
     ctx.stroke();
   }
   ctx.restore();
-
-  ctx.save();
-  ctx.globalAlpha = 0.18;
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, 34 * s, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
 }
 
 function drawFlying() {
@@ -2336,7 +1433,7 @@ function drawFlying() {
   ctx.save();
   ctx.translate(state.flyingKnife.x, state.flyingKnife.y);
   ctx.scale(s, s);
-  drawWeaponAt(0, 0, state.flyingKnife.weaponId || 'icicle', true);
+  drawIcicleAt(0, 0, true);
   ctx.restore();
 
   for (let i = 1; i < 4; i++) {
@@ -2374,17 +1471,17 @@ function drawParticles() {
   ctx.globalAlpha = 1;
 }
 
-function drawCoinPopups() {
-  for (let i = state.coinPopups.length - 1; i >= 0; i--) {
-    const pop = state.coinPopups[i];
+function drawScorePopups() {
+  for (let i = state.scorePopups.length - 1; i >= 0; i--) {
+    const pop = state.scorePopups[i];
     pop.y -= 0.8;
     pop.life -= 0.015;
-    if (pop.life <= 0) { state.coinPopups.splice(i, 1); continue; }
+    if (pop.life <= 0) { state.scorePopups.splice(i, 1); continue; }
     ctx.globalAlpha = pop.life;
-    ctx.fillStyle = '#ffd700';
-    ctx.font = 'bold 16px sans-serif';
+    ctx.fillStyle = '#ffd94a';
+    ctx.font = 'bold 17px sans-serif';
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
     ctx.lineWidth = 3;
     ctx.strokeText(pop.text, pop.x, pop.y);
     ctx.fillText(pop.text, pop.x, pop.y);
@@ -2468,16 +1565,16 @@ function loop(t) {
   drawTarget();
   drawFlying();
   drawParticles();
-  drawCoinPopups();
+  drawScorePopups();
 
   if (state.running && !state.gameOver && !state.roundTransition) {
-    ctx.fillStyle = 'rgba(200,230,255,0.42)';
+    ctx.fillStyle = 'rgba(220, 240, 255, 0.55)';
     ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       state.isBoss ? '⚔️ БОСС — Нажми для броска' : 'Нажми на экран — бросок',
       W / 2,
-      H - 86
+      H - 26
     );
   }
 
@@ -2508,7 +1605,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
 
-document.getElementById('startBtn').onclick = startGame;
+document.getElementById('startBtn').onclick = () => startGame(1, 0);
 
 const initialMetrics = getLayoutMetrics();
 state = {
@@ -2534,16 +1631,17 @@ state = {
   particles: [],
   round: 1,
   score: 0,
+  roundStartScore: 0,
   knivesLeft: ROUND_CONFIG[0].knives,
   flashBarrier: 0,
   snowflakes: [],
   snowflakeTimer: 99,
-  coinPopups: [],
+  scorePopups: [],
 };
 
 updateRoundTracker();
 resizeCanvas();
-coinsEl.textContent = cosmeticsState.coins;
+initCamera();
 </script>
 </body>
 </html>
