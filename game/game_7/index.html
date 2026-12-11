@@ -2,81 +2,122 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Блок Бласт</title>
     <style>
         * {
             box-sizing: border-box;
             user-select: none;
+            -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
 
-        body {
+        html, body {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
             margin: 0;
-            min-height: 100vh;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            background: transparent !important;
+            font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+            color: #fff;
+        }
+
+        body::before {
+            background: transparent !important;
+        }
+
+        #ar-camera-bg {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            object-fit: cover;
+            z-index: -10;
+            pointer-events: none;
+            background: #070b14;
+        }
+
+        #app {
+            width: 100%;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: radial-gradient(circle at 50% 30%, #1a2a6c, #0f172a 70%, #070b14 100%);
-            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-            color: #fff;
-            padding: 10px;
-            overflow: hidden;
-            touch-action: none;
+            padding:
+                calc(8px + env(safe-area-inset-top))
+                calc(12px + env(safe-area-inset-right))
+                calc(10px + env(safe-area-inset-bottom))
+                calc(12px + env(safe-area-inset-left));
+            gap: clamp(6px, 1.5dvh, 12px);
         }
 
         h1 {
-            font-size: 24px;
-            margin: 0 0 8px;
-            font-weight: 700;
+            font-size: clamp(20px, 5.5vw, 25px);
+            margin: 0;
+            font-weight: 800;
             letter-spacing: 2px;
             background: linear-gradient(90deg, #87CEEB, #FFB6C1, #C2185B);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
             text-transform: uppercase;
-            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+            line-height: 1.1;
         }
 
         .score-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            width: 100%;
-            max-width: 360px;
-            margin-bottom: 10px;
-            padding: 0 4px;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            width: var(--board-size, min(92vw, 360px));
+            padding: 6px 12px;
+            background: rgba(15, 25, 50, 0.62);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 14px;
+            border: 1px solid rgba(135, 206, 235, 0.2);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
         }
 
         .score {
-            font-size: 22px;
-            font-weight: 700;
+            font-size: clamp(20px, 5.5vw, 24px);
+            font-weight: 800;
             color: #FFB6C1;
-            text-shadow: 0 0 10px rgba(255, 182, 193, 0.8), 0 2px 4px rgba(0,0,0,0.8);
+            text-shadow: 0 0 10px rgba(255, 182, 193, 0.8), 0 2px 4px rgba(0, 0, 0, 0.8);
+            min-width: 48px;
         }
 
         .best {
-            font-size: 14px;
-            color: #b0c4de;
+            font-size: clamp(13px, 3.6vw, 15px);
+            font-weight: 600;
+            color: #c8daf0;
         }
 
         .btn {
             background: linear-gradient(135deg, #C2185B, #880E4F);
             border: none;
             color: #fff;
-            padding: 8px 18px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 18px;
+            font-size: clamp(13px, 3.5vw, 14px);
+            font-weight: 700;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(194, 24, 91, 0.45);
-            transition: transform 0.15s, box-shadow 0.15s;
+            transition: transform 0.12s, box-shadow 0.12s;
+            touch-action: manipulation;
         }
 
         .btn:active {
-            transform: scale(0.95);
+            transform: scale(0.94);
             box-shadow: 0 2px 6px rgba(194, 24, 91, 0.45);
         }
 
@@ -84,6 +125,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
+            gap: clamp(8px, 1.6dvh, 12px);
         }
 
         .grid {
@@ -91,20 +133,21 @@
             grid-template-columns: repeat(8, 1fr);
             grid-template-rows: repeat(8, 1fr);
             gap: 3px;
-            background: rgba(15, 25, 50, 0.6);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
+            background: rgba(15, 25, 50, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             padding: 6px;
-            border-radius: 12px;
+            border-radius: 14px;
             box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.7), 0 8px 30px rgba(0, 0, 0, 0.5);
-            width: min(92vw, 360px);
-            height: min(92vw, 360px);
-            border: 1px solid rgba(135, 206, 235, 0.15);
+            width: var(--board-size, min(92vw, 360px));
+            height: var(--board-size, min(92vw, 360px));
+            border: 1px solid rgba(135, 206, 235, 0.22);
+            touch-action: none;
         }
 
         .cell {
             border-radius: 5px;
-            background: rgba(255, 255, 255, 0.04);
+            background: rgba(255, 255, 255, 0.05);
             transition: background 0.1s;
             position: relative;
         }
@@ -137,54 +180,52 @@
         }
 
         .tray {
-            display: flex;
-            justify-content: space-around;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
             align-items: center;
             gap: 8px;
-            width: 100%;
-            max-width: 360px;
-            min-height: 110px;
-            margin-top: 12px;
+            width: var(--board-size, min(92vw, 360px));
+            height: var(--tray-height, 104px);
             padding: 8px;
-            background: rgba(15, 25, 50, 0.6);
-            backdrop-filter: blur(4px);
-            -webkit-backdrop-filter: blur(4px);
-            border-radius: 12px;
-            border: 1px solid rgba(135, 206, 235, 0.15);
+            background: rgba(15, 25, 50, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border-radius: 14px;
+            border: 1px solid rgba(135, 206, 235, 0.22);
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+            touch-action: none;
         }
 
         .slot {
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 100px;
-            height: 100px;
+            width: 100%;
+            height: 100%;
             border-radius: 10px;
-            transition: background 0.15s;
             position: relative;
+            overflow: visible;
+            touch-action: none;
         }
 
         .piece {
             display: grid;
-            gap: 3px;
+            gap: 2px;
             cursor: grab;
-            transition: transform 0.12s;
+            transition: transform 0.12s, opacity 0.12s;
             filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+            touch-action: none;
         }
 
         .piece.dragging {
-            opacity: 0.9;
-            transform: scale(1.05);
+            opacity: 0.25;
+            transform: scale(0.95);
             cursor: grabbing;
-            z-index: 1000;
         }
 
         .piece .pcell {
-            width: 26px;
-            height: 26px;
-            border-radius: 5px;
-            box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.25);
         }
 
         .drag-piece {
@@ -193,12 +234,11 @@
             z-index: 9999;
             display: grid;
             gap: 3px;
-            filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.7));
+            filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.75));
+            will-change: left, top;
         }
 
         .drag-piece .pcell {
-            width: 26px;
-            height: 26px;
             border-radius: 5px;
             box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.25);
         }
@@ -236,18 +276,19 @@
             100% { transform: scale(3); opacity: 0; }
         }
 
-        /* ===== Окно окончания игры ===== */
         .overlay {
             position: fixed;
             inset: 0;
             background: rgba(10, 15, 30, 0.85);
-            backdrop-filter: blur(6px);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 10000;
-            gap: 20px;
+            padding: 24px;
+            gap: 18px;
             animation: fadeIn 0.3s ease;
         }
 
@@ -257,26 +298,27 @@
         }
 
         .overlay h2 {
-            font-size: 36px;
+            font-size: clamp(26px, 7.5vw, 36px);
             margin: 0;
             text-align: center;
             background: linear-gradient(90deg, #FFB6C1, #FF69B4, #FFC0CB);
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.8));
         }
 
         .overlay p {
-            font-size: 18px;
+            font-size: clamp(16px, 4.5vw, 19px);
             color: #FFD1DC;
             margin: 0;
-            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+            text-align: center;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
         }
 
         .overlay .btn {
             padding: 14px 36px;
-            font-size: 18px;
+            font-size: clamp(16px, 4.5vw, 18px);
             border-radius: 30px;
             background: linear-gradient(135deg, #FF69B4, #C2185B);
             box-shadow: 0 4px 16px rgba(255, 105, 180, 0.5);
@@ -286,10 +328,12 @@
 
         .combo-msg {
             position: fixed;
-            top: 30%;
+            top: 28%;
             left: 50%;
+            width: 90%;
+            text-align: center;
             transform: translateX(-50%);
-            font-size: 42px;
+            font-size: clamp(30px, 8.5vw, 42px);
             font-weight: 900;
             color: #FFB6C1;
             text-shadow: 0 0 20px rgba(255, 182, 193, 0.8), 0 0 40px rgba(194, 24, 91, 0.7);
@@ -300,12 +344,11 @@
 
         @keyframes comboAnim {
             0% { transform: translateX(-50%) scale(0.3); opacity: 0; }
-            30% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+            30% { transform: translateX(-50%) scale(1.15); opacity: 1; }
             70% { transform: translateX(-50%) scale(1); opacity: 1; }
-            100% { transform: translateX(-50%) scale(1.4); opacity: 0; }
+            100% { transform: translateX(-50%) scale(1.35); opacity: 0; }
         }
 
-        /* ===== НЕЖНО-РОЗОВЫЕ СЕРДЕЧКИ (поверх всего) ===== */
         .heart {
             position: fixed;
             pointer-events: none;
@@ -322,18 +365,17 @@
             }
             10% {
                 opacity: 1;
-                transform: translateY(-10vh) scale(1) rotate(10deg);
+                transform: translateY(-10dvh) scale(1) rotate(10deg);
             }
             90% {
                 opacity: 0.9;
             }
             100% {
-                transform: translateY(-110vh) scale(0.6) rotate(-20deg);
+                transform: translateY(-110dvh) scale(0.6) rotate(-20deg);
                 opacity: 0;
             }
         }
 
-        /* Мягкое розовое свечение поверх всего */
         .pink-glow {
             position: fixed;
             inset: 0;
@@ -347,24 +389,7 @@
             0%, 100% { opacity: 0.5; }
             50% { opacity: 1; }
         }
-    
-        /* === AR Камера и модальное окно победы === */
-        html, body {
-            background: transparent !important;
-        }
-        body::before {
-            background: transparent !important;
-        }
-        #ar-camera-bg {
-            position: fixed;
-            inset: 0;
-            width: 100vw;
-            height: 100vh;
-            object-fit: cover;
-            z-index: -10;
-            pointer-events: none;
-            background: #000;
-        }
+
         #ar-win-modal {
             position: fixed;
             inset: 0;
@@ -385,7 +410,7 @@
             background: #ffffff;
             color: #1f2937;
             border-radius: 24px;
-            padding: 28px 24px;
+            padding: 26px 22px;
             max-width: 360px;
             width: 100%;
             text-align: center;
@@ -397,13 +422,13 @@
             to   { transform: scale(1); opacity: 1; }
         }
         #ar-win-modal .ar-win-emoji {
-            font-size: 3.4rem;
+            font-size: 3.2rem;
             line-height: 1.1;
             margin-bottom: 10px;
         }
         #ar-win-modal h2 {
             margin: 0 0 10px;
-            font-size: 1.65rem;
+            font-size: 1.6rem;
             font-weight: 800;
             color: #111827;
             text-shadow: none;
@@ -412,8 +437,8 @@
             -webkit-text-fill-color: #111827;
         }
         #ar-win-modal p {
-            margin: 0 0 22px;
-            font-size: 1rem;
+            margin: 0 0 20px;
+            font-size: 0.98rem;
             font-weight: 500;
             color: #4b5563;
             line-height: 1.45;
@@ -422,10 +447,10 @@
         #ar-win-modal .ar-win-btn {
             display: block;
             width: 100%;
-            padding: 15px 20px;
+            padding: 14px 20px;
             border: none;
             border-radius: 14px;
-            font-size: 1.05rem;
+            font-size: 1.02rem;
             font-weight: 700;
             text-transform: none;
             letter-spacing: normal;
@@ -436,6 +461,7 @@
             color: #ffffff;
             box-shadow: 0 6px 16px rgba(255, 46, 99, 0.35);
             transition: transform 0.12s ease;
+            touch-action: manipulation;
         }
         #ar-win-modal .ar-win-btn:active {
             transform: scale(0.97);
@@ -456,16 +482,14 @@
             background: #f9fafb;
             color: #374151;
             box-shadow: none;
+            touch-action: manipulation;
         }
-
     </style>
 </head>
 <body>
 
-    <!-- Фон с камеры -->
     <video id="ar-camera-bg" autoplay playsinline muted></video>
 
-    <!-- Модальное окно победы -->
     <div id="ar-win-modal">
         <div class="ar-win-card">
             <div class="ar-win-emoji">🏆</div>
@@ -474,6 +498,31 @@
             <button type="button" class="ar-win-btn" id="ar-next-btn">К сканеру →</button>
             <button type="button" class="ar-win-btn-secondary" id="ar-close-btn">Остаться в игре</button>
         </div>
+    </div>
+
+    <div id="app">
+        <h1>Блок Бласт</h1>
+
+        <div class="score-bar">
+            <div class="score">0</div>
+            <div class="best">Рекорд: 0</div>
+            <button class="btn" id="restartBtn">Заново</button>
+        </div>
+
+        <div id="game">
+            <div class="grid" id="grid"></div>
+            <div class="tray" id="tray">
+                <div class="slot" data-slot="0"></div>
+                <div class="slot" data-slot="1"></div>
+                <div class="slot" data-slot="2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay hidden" id="overlay">
+        <h2 id="overlayTitle">Игра окончена</h2>
+        <p id="overlayScore">Счёт: 0</p>
+        <button class="btn" id="overlayBtn">Играть снова</button>
     </div>
 
     <script>
@@ -537,694 +586,715 @@
         })();
     </script>
 
+    <script>
+    (() => {
+        const GRID_SIZE = 8;
+        const COLORS = ['c0', 'c1', 'c2'];
+        const GAP = 3;
+        const TRAY_GAP = 2;
+        const PAD = 6;
+        const WIN_SCORE = 150;
 
-<h1>Блок Бласт</h1>
+        const PINK_FIREWORK_COLORS = [
+            '#FFB6C1', '#FFC0CB', '#FFD1DC', '#FFE4E1',
+            '#FF69B4', '#FFB7C5', '#F8C8DC', '#FFDAE0'
+        ];
 
-<div class="score-bar">
-    <div class="score">0</div>
-    <div class="best">Рекорд: 0</div>
-    <button class="btn" id="restartBtn">Заново</button>
-</div>
+        const SHAPES = [
+            { cells: [[0,0]], weight: 1 },
+            { cells: [[0,0],[1,0]], weight: 3 },
+            { cells: [[0,0],[0,1]], weight: 3 },
+            { cells: [[0,0],[1,0],[2,0]], weight: 4 },
+            { cells: [[0,0],[0,1],[0,2]], weight: 4 },
+            { cells: [[0,0],[1,0],[2,0],[3,0]], weight: 3 },
+            { cells: [[0,0],[0,1],[0,2],[0,3]], weight: 3 },
+            { cells: [[0,0],[1,0],[2,0],[3,0],[4,0]], weight: 1 },
+            { cells: [[0,0],[0,1],[0,2],[0,3],[0,4]], weight: 1 },
+            { cells: [[0,0],[1,0],[0,1],[1,1]], weight: 3 },
+            { cells: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]], weight: 1 },
+            { cells: [[0,0],[1,0],[2,0],[0,1],[0,2]], weight: 2 },
+            { cells: [[0,0],[1,0],[2,0],[2,1],[2,2]], weight: 2 },
+            { cells: [[0,0],[1,0],[2,0],[0,1],[1,1]], weight: 2 },
+            { cells: [[0,0],[0,1],[1,1],[1,2]], weight: 2 },
+            { cells: [[1,0],[0,1],[1,1],[0,2]], weight: 2 },
+            { cells: [[0,0],[1,0],[1,1],[1,2]], weight: 2 },
+            { cells: [[0,0],[1,0],[2,0],[1,1]], weight: 2 },
+            { cells: [[0,0],[1,0],[2,0],[1,1],[1,2]], weight: 1 },
+            { cells: [[0,0],[1,0],[1,1],[2,1]], weight: 2 },
+            { cells: [[1,0],[0,1],[1,1],[0,2]], weight: 2 },
+            { cells: [[0,0],[0,1],[1,1]], weight: 3 },
+            { cells: [[0,0],[1,0],[1,1]], weight: 3 },
+            { cells: [[0,0],[1,0],[0,1]], weight: 3 },
+            { cells: [[1,0],[0,1],[1,1]], weight: 3 },
+            { cells: [[1,0],[0,1],[1,1],[2,1],[1,2]], weight: 1 },
+        ];
 
-<div id="game">
-    <div class="grid" id="grid"></div>
-    <div class="tray" id="tray">
-        <div class="slot" data-slot="0"></div>
-        <div class="slot" data-slot="1"></div>
-        <div class="slot" data-slot="2"></div>
-    </div>
-</div>
+        let board = [];
+        let pieces = [null, null, null];
+        let score = 0;
+        let best = parseInt(localStorage.getItem('blockblast_best') || '0', 10);
+        let gameOver = false;
+        let isWin = false;
+        let busy = false;
+        let drag = null;
+        let celebrationActive = false;
 
-<div class="overlay hidden" id="overlay">
-    <h2 id="overlayTitle">Игра окончена</h2>
-    <p id="overlayScore">Счёт: 0</p>
-    <button class="btn" id="overlayBtn">Играть снова</button>
-</div>
+        let boardSizePx = 340;
+        let boardCellSize = 38;
+        let traySlotInner = 88;
 
-<script>
-(() => {
-    // ======== Константы ========
-    const GRID_SIZE = 8;
-    const COLORS = ['c0', 'c1', 'c2'];
-    const CELL_SIZE = 26;
-    const GAP = 3;
-    const PAD = 6;
-    const WIN_SCORE = 150;
+        const gridEl = document.getElementById('grid');
+        const trayEl = document.getElementById('tray');
+        const scoreEl = document.querySelector('.score');
+        const bestEl = document.querySelector('.best');
+        const overlayEl = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayScore = document.getElementById('overlayScore');
+        const overlayBtn = document.getElementById('overlayBtn');
+        const restartBtn = document.getElementById('restartBtn');
 
-    const PINK_FIREWORK_COLORS = [
-        '#FFB6C1', '#FFC0CB', '#FFD1DC', '#FFE4E1',
-        '#FF69B4', '#FFB7C5', '#F8C8DC', '#FFDAE0'
-    ];
-
-    const SHAPES = [
-        { cells: [[0,0]], weight: 1 },
-        { cells: [[0,0],[1,0]], weight: 3 },
-        { cells: [[0,0],[0,1]], weight: 3 },
-        { cells: [[0,0],[1,0],[2,0]], weight: 4 },
-        { cells: [[0,0],[0,1],[0,2]], weight: 4 },
-        { cells: [[0,0],[1,0],[2,0],[3,0]], weight: 3 },
-        { cells: [[0,0],[0,1],[0,2],[0,3]], weight: 3 },
-        { cells: [[0,0],[1,0],[2,0],[3,0],[4,0]], weight: 1 },
-        { cells: [[0,0],[0,1],[0,2],[0,3],[0,4]], weight: 1 },
-        { cells: [[0,0],[1,0],[0,1],[1,1]], weight: 3 },
-        { cells: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]], weight: 1 },
-        { cells: [[0,0],[1,0],[2,0],[0,1],[0,2]], weight: 2 },
-        { cells: [[0,0],[1,0],[2,0],[2,1],[2,2]], weight: 2 },
-        { cells: [[0,0],[1,0],[2,0],[0,1],[1,1]], weight: 2 },
-        { cells: [[0,0],[0,1],[1,1],[1,2]], weight: 2 },
-        { cells: [[1,0],[0,1],[1,1],[0,2]], weight: 2 },
-        { cells: [[0,0],[1,0],[1,1],[1,2]], weight: 2 },
-        { cells: [[0,0],[1,0],[2,0],[1,1]], weight: 2 },
-        { cells: [[0,0],[1,0],[2,0],[1,1],[1,2]], weight: 1 },
-        { cells: [[0,0],[1,0],[1,1],[2,1]], weight: 2 },
-        { cells: [[1,0],[0,1],[1,1],[0,2]], weight: 2 },
-        { cells: [[0,0],[0,1],[1,1]], weight: 3 },
-        { cells: [[0,0],[1,0],[1,1]], weight: 3 },
-        { cells: [[0,0],[1,0],[0,1]], weight: 3 },
-        { cells: [[1,0],[0,1],[1,1]], weight: 3 },
-        { cells: [[1,0],[0,1],[1,1],[2,1],[1,2]], weight: 1 },
-    ];
-
-    let board = [];
-    let pieces = [null, null, null];
-    let score = 0;
-    let best = parseInt(localStorage.getItem('blockblast_best') || '0', 10);
-    let gameOver = false;
-    let isWin = false;
-    let busy = false;
-    let drag = null;
-    let celebrationActive = false;
-
-    const gridEl = document.getElementById('grid');
-    const trayEl = document.getElementById('tray');
-    const scoreEl = document.querySelector('.score');
-    const bestEl = document.querySelector('.best');
-    const overlayEl = document.getElementById('overlay');
-    const overlayTitle = document.getElementById('overlayTitle');
-    const overlayScore = document.getElementById('overlayScore');
-    const overlayBtn = document.getElementById('overlayBtn');
-    const restartBtn = document.getElementById('restartBtn');
-
-    function randInt(n) { return Math.floor(Math.random() * n); }
-    function randPink() { return PINK_FIREWORK_COLORS[randInt(PINK_FIREWORK_COLORS.length)]; }
-
-    // ======== Розовый салют ========
-    function launchPinkFirework(x, y, big = false) {
-        const flash = document.createElement('div');
-        flash.className = 'flash';
-        const flashSize = big ? 80 : 50;
-        flash.style.left = (x - flashSize / 2) + 'px';
-        flash.style.top = (y - flashSize / 2) + 'px';
-        flash.style.width = flashSize + 'px';
-        flash.style.height = flashSize + 'px';
-        flash.style.background = 'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,192,203,0.6) 40%, transparent 70%)';
-        document.body.appendChild(flash);
-        setTimeout(() => flash.remove(), 450);
-
-        const count = big ? 24 : 16;
-        const baseHue = randPink();
-
-        for (let i = 0; i < count; i++) {
-            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
-            const speed = (big ? 6 : 4) + Math.random() * (big ? 5 : 3);
-            const vx = Math.cos(angle) * speed;
-            const vy = Math.sin(angle) * speed;
-
-            const p = document.createElement('div');
-            p.className = 'firework-particle';
-            const size = big ? (6 + Math.random() * 6) : (4 + Math.random() * 4);
-            p.style.width = size + 'px';
-            p.style.height = size + 'px';
-            p.style.left = x + 'px';
-            p.style.top = y + 'px';
-            p.style.background = Math.random() > 0.3 ? baseHue : randPink();
-            p.style.boxShadow = `0 0 10px ${p.style.background}, 0 0 20px ${p.style.background}`;
-            document.body.appendChild(p);
-
-            animateParticle(p, x, y, vx, vy, 900 + Math.random() * 400);
-        }
-
-        const sparkCount = big ? 30 : 18;
-        for (let i = 0; i < sparkCount; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = 2 + Math.random() * (big ? 6 : 4);
-            const vx = Math.cos(angle) * speed;
-            const vy = Math.sin(angle) * speed;
-
-            const s = document.createElement('div');
-            s.className = 'firework-spark';
-            s.style.left = x + 'px';
-            s.style.top = y + 'px';
-            s.style.background = '#fff';
-            s.style.boxShadow = `0 0 6px ${randPink()}`;
-            document.body.appendChild(s);
-
-            animateParticle(s, x, y, vx, vy, 600 + Math.random() * 500);
-        }
-    }
-
-    function animateParticle(el, startX, startY, vx, vy, duration) {
-        const gravity = 0.12;
-        const start = performance.now();
-
-        function frame(now) {
-            const t = (now - start) / 1000;
-            if (t * 1000 >= duration) {
-                el.remove();
-                return;
+        function vibrate(pattern) {
+            if (navigator.vibrate) {
+                try { navigator.vibrate(pattern); } catch (e) {}
             }
-            const px = startX + vx * t * 60;
-            const py = startY + vy * t * 60 + 0.5 * gravity * (t * 60) * (t * 60) * 0.1;
-            const progress = (t * 1000) / duration;
-            el.style.transform = `translate(${px - startX}px, ${py - startY}px) scale(${1 - progress * 0.5})`;
-            el.style.opacity = String(Math.max(0, 1 - progress * progress));
+        }
+
+        function updateLayout() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const reservedHeight = vh < 620 ? 190 : 216;
+            boardSizePx = Math.max(240, Math.min(Math.floor(vw * 0.92), 380, vh - reservedHeight));
+            const trayHeight = Math.max(82, Math.min(108, Math.round(boardSizePx * 0.295)));
+
+            document.documentElement.style.setProperty('--board-size', boardSizePx + 'px');
+            document.documentElement.style.setProperty('--tray-height', trayHeight + 'px');
+
+            boardCellSize = (boardSizePx - PAD * 2 - GAP * (GRID_SIZE - 1)) / GRID_SIZE;
+            const slotW = (boardSizePx - 16 - 16) / 3;
+            const slotH = trayHeight - 16;
+            traySlotInner = Math.max(56, Math.min(slotW, slotH) - 8);
+
+            if (pieces.some(p => p !== null)) {
+                renderTray();
+            }
+        }
+
+        function randInt(n) { return Math.floor(Math.random() * n); }
+        function randPink() { return PINK_FIREWORK_COLORS[randInt(PINK_FIREWORK_COLORS.length)]; }
+
+        function launchPinkFirework(x, y, big = false) {
+            const flash = document.createElement('div');
+            flash.className = 'flash';
+            const flashSize = big ? 80 : 50;
+            flash.style.left = (x - flashSize / 2) + 'px';
+            flash.style.top = (y - flashSize / 2) + 'px';
+            flash.style.width = flashSize + 'px';
+            flash.style.height = flashSize + 'px';
+            flash.style.background = 'radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,192,203,0.6) 40%, transparent 70%)';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 450);
+
+            const count = big ? 22 : 14;
+            const baseHue = randPink();
+
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const speed = (big ? 5.5 : 3.8) + Math.random() * (big ? 4.5 : 2.8);
+                const vx = Math.cos(angle) * speed;
+                const vy = Math.sin(angle) * speed;
+
+                const p = document.createElement('div');
+                p.className = 'firework-particle';
+                const size = big ? (6 + Math.random() * 5) : (4 + Math.random() * 4);
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.background = Math.random() > 0.3 ? baseHue : randPink();
+                p.style.boxShadow = `0 0 10px ${p.style.background}, 0 0 20px ${p.style.background}`;
+                document.body.appendChild(p);
+
+                animateParticle(p, x, y, vx, vy, 900 + Math.random() * 400);
+            }
+
+            const sparkCount = big ? 26 : 16;
+            for (let i = 0; i < sparkCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * (big ? 5.5 : 3.8);
+                const vx = Math.cos(angle) * speed;
+                const vy = Math.sin(angle) * speed;
+
+                const s = document.createElement('div');
+                s.className = 'firework-spark';
+                s.style.left = x + 'px';
+                s.style.top = y + 'px';
+                s.style.background = '#fff';
+                s.style.boxShadow = `0 0 6px ${randPink()}`;
+                document.body.appendChild(s);
+
+                animateParticle(s, x, y, vx, vy, 600 + Math.random() * 500);
+            }
+        }
+
+        function animateParticle(el, startX, startY, vx, vy, duration) {
+            const gravity = 0.12;
+            const start = performance.now();
+
+            function frame(now) {
+                const t = (now - start) / 1000;
+                if (t * 1000 >= duration) {
+                    el.remove();
+                    return;
+                }
+                const px = startX + vx * t * 60;
+                const py = startY + vy * t * 60 + 0.5 * gravity * (t * 60) * (t * 60) * 0.1;
+                const progress = (t * 1000) / duration;
+                el.style.transform = `translate(${px - startX}px, ${py - startY}px) scale(${1 - progress * 0.5})`;
+                el.style.opacity = String(Math.max(0, 1 - progress * progress));
+                requestAnimationFrame(frame);
+            }
             requestAnimationFrame(frame);
         }
-        requestAnimationFrame(frame);
-    }
 
-    // ======== Сердечки ========
-    function createHeartSVG(size, color) {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', size);
-        svg.setAttribute('height', size);
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.style.display = 'block';
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z');
-        path.setAttribute('fill', color);
-        svg.appendChild(path);
-        return svg;
-    }
-
-    function launchHearts(count = 60) {
-        for (let i = 0; i < count; i++) {
-            setTimeout(() => {
-                const heart = document.createElement('div');
-                heart.className = 'heart';
-                const size = 20 + Math.random() * 40;
-                const color = randPink();
-                const svg = createHeartSVG(size, color);
-                heart.appendChild(svg);
-                heart.style.left = (Math.random() * 100) + 'vw';
-                heart.style.top = (100 + Math.random() * 20) + 'vh';
-                const duration = 3000 + Math.random() * 3000;
-                heart.style.animationDuration = duration + 'ms';
-                heart.style.animationDelay = (Math.random() * 500) + 'ms';
-                document.body.appendChild(heart);
-                setTimeout(() => heart.remove(), duration + 600);
-            }, i * 40);
-        }
-    }
-
-    // ======== Праздничное завершение ========
-    function startCelebration(win) {
-        if (celebrationActive) return;
-        celebrationActive = true;
-
-        const glow = document.createElement('div');
-        glow.className = 'pink-glow';
-        document.body.appendChild(glow);
-
-        launchHearts(win ? 100 : 70);
-
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const bursts = win ? 15 : 10;
-        for (let i = 0; i < bursts; i++) {
-            setTimeout(() => {
-                const x = 80 + Math.random() * (w - 160);
-                const y = 80 + Math.random() * (h * 0.7);
-                launchPinkFirework(x, y, true);
-            }, i * 160);
+        function createHeartSVG(size, color) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', size);
+            svg.setAttribute('height', size);
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.style.display = 'block';
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z');
+            path.setAttribute('fill', color);
+            svg.appendChild(path);
+            return svg;
         }
 
-        setTimeout(() => launchHearts(win ? 60 : 40), 1500);
-        setTimeout(() => launchHearts(win ? 50 : 30), 3000);
-    }
-
-    function winGame() {
-        if (gameOver) return;
-        gameOver = true;
-        isWin = true;
-
-        overlayTitle.textContent = '🎉 Ты прошёл игру! 🎉';
-        overlayTitle.style.fontSize = '34px';
-        overlayScore.textContent = 'Счёт: ' + score + ' / ' + WIN_SCORE;
-        overlayBtn.textContent = 'Играть снова';
-        overlayEl.classList.remove('hidden');
-
-        startCelebration(true);
-        if (window.ARQuest) ARQuest.win(6, 'Вы набрали 150 очков в Блок Бласт! Следующая картинка открыта.');
-
-        if (score > best) {
-            best = score;
-            localStorage.setItem('blockblast_best', String(best));
-        }
-        updateScore();
-    }
-
-    function endGame() {
-        if (gameOver) return;
-        gameOver = true;
-        isWin = false;
-
-        // Надпись при поражении
-        overlayTitle.textContent = 'Попробуй ещё раз';
-        overlayTitle.style.fontSize = '36px';
-        overlayScore.textContent = 'Счёт: ' + score;
-        overlayBtn.textContent = 'Играть снова';
-        overlayEl.classList.remove('hidden');
-
-        startCelebration(false);
-
-        if (score > best) {
-            best = score;
-            localStorage.setItem('blockblast_best', String(best));
-        }
-        updateScore();
-    }
-
-    // ======== Утилиты ========
-    function weightedShape() {
-        const total = SHAPES.reduce((s, sh) => s + sh.weight, 0);
-        let r = Math.random() * total;
-        for (const sh of SHAPES) {
-            r -= sh.weight;
-            if (r <= 0) return sh;
-        }
-        return SHAPES[0];
-    }
-
-    function makePiece() {
-        const shape = weightedShape();
-        const minR = Math.min(...shape.cells.map(c => c[0]));
-        const minC = Math.min(...shape.cells.map(c => c[1]));
-        const cells = shape.cells.map(([r, c]) => [r - minR, c - minC]);
-        return {
-            cells,
-            color: randInt(COLORS.length),
-            w: Math.max(...cells.map(c => c[1])) + 1,
-            h: Math.max(...cells.map(c => c[0])) + 1,
-        };
-    }
-
-    function canPlace(piece, row, col) {
-        for (const [r, c] of piece.cells) {
-            const br = row + r, bc = col + c;
-            if (br < 0 || br >= GRID_SIZE || bc < 0 || bc >= GRID_SIZE) return false;
-            if (board[br][bc] !== null) return false;
-        }
-        return true;
-    }
-
-    function anyPlacement(piece) {
-        for (let r = 0; r <= GRID_SIZE - piece.h; r++) {
-            for (let c = 0; c <= GRID_SIZE - piece.w; c++) {
-                if (canPlace(piece, r, c)) return true;
+        function launchHearts(count = 60) {
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    const heart = document.createElement('div');
+                    heart.className = 'heart';
+                    const size = 18 + Math.random() * 34;
+                    const color = randPink();
+                    const svg = createHeartSVG(size, color);
+                    heart.appendChild(svg);
+                    heart.style.left = (Math.random() * 94) + 'vw';
+                    heart.style.top = (100 + Math.random() * 20) + 'dvh';
+                    const duration = 3000 + Math.random() * 3000;
+                    heart.style.animationDuration = duration + 'ms';
+                    heart.style.animationDelay = (Math.random() * 500) + 'ms';
+                    document.body.appendChild(heart);
+                    setTimeout(() => heart.remove(), duration + 600);
+                }, i * 40);
             }
         }
-        return false;
-    }
 
-    function anyMovePossible() {
-        return pieces.some(p => p && anyPlacement(p));
-    }
+        function startCelebration(win) {
+            if (celebrationActive) return;
+            celebrationActive = true;
 
-    function renderBoard() {
-        gridEl.innerHTML = '';
-        for (let r = 0; r < GRID_SIZE; r++) {
-            for (let c = 0; c < GRID_SIZE; c++) {
-                const d = document.createElement('div');
-                d.className = 'cell';
-                d.dataset.r = r;
-                d.dataset.c = c;
-                if (board[r][c] !== null) {
-                    d.classList.add('filled', COLORS[board[r][c]]);
-                }
-                gridEl.appendChild(d);
+            const glow = document.createElement('div');
+            glow.className = 'pink-glow';
+            document.body.appendChild(glow);
+
+            launchHearts(win ? 90 : 60);
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const bursts = win ? 14 : 9;
+            for (let i = 0; i < bursts; i++) {
+                setTimeout(() => {
+                    const x = 40 + Math.random() * (w - 80);
+                    const y = 60 + Math.random() * (h * 0.7);
+                    launchPinkFirework(x, y, true);
+                }, i * 160);
             }
-        }
-    }
 
-    function updateCell(r, c, colorIdx) {
-        const el = gridEl.children[r * GRID_SIZE + c];
-        if (!el) return;
-        el.className = 'cell';
-        if (colorIdx !== null) {
-            el.classList.add('filled', COLORS[colorIdx]);
+            setTimeout(() => launchHearts(win ? 55 : 35), 1500);
+            setTimeout(() => launchHearts(win ? 45 : 25), 3000);
         }
-    }
 
-    function renderTray() {
-        for (let i = 0; i < 3; i++) {
-            const slot = trayEl.children[i];
-            slot.innerHTML = '';
-            const p = pieces[i];
-            if (!p) continue;
-            const pEl = document.createElement('div');
-            pEl.className = 'piece';
-            pEl.style.gridTemplateColumns = `repeat(${p.w}, ${CELL_SIZE}px)`;
-            pEl.style.gridTemplateRows = `repeat(${p.h}, ${CELL_SIZE}px)`;
-            const set = new Set(p.cells.map(([r, c]) => r + ',' + c));
-            for (let r = 0; r < p.h; r++) {
-                for (let c = 0; c < p.w; c++) {
-                    const cell = document.createElement('div');
-                    if (set.has(r + ',' + c)) {
-                        cell.className = 'pcell ' + COLORS[p.color];
-                    } else {
-                        cell.style.visibility = 'hidden';
-                    }
-                    pEl.appendChild(cell);
-                }
+        function winGame() {
+            if (gameOver) return;
+            gameOver = true;
+            isWin = true;
+            vibrate([40, 50, 40, 50, 80]);
+
+            overlayTitle.textContent = '🎉 Ты прошёл игру! 🎉';
+            overlayScore.textContent = 'Счёт: ' + score + ' / ' + WIN_SCORE;
+            overlayBtn.textContent = 'Играть снова';
+            overlayEl.classList.remove('hidden');
+
+            startCelebration(true);
+            if (window.ARQuest) ARQuest.win(6, 'Вы набрали 150 очков в Блок Бласт! Следующая картинка открыта.');
+
+            if (score > best) {
+                best = score;
+                localStorage.setItem('blockblast_best', String(best));
             }
-            pEl.dataset.slot = i;
-            slot.appendChild(pEl);
+            updateScore();
         }
-    }
 
-    function updateScore() {
-        scoreEl.textContent = score;
-        if (score > best) {
-            best = score;
-            localStorage.setItem('blockblast_best', String(best));
-        }
-        bestEl.textContent = 'Рекорд: ' + best;
-    }
+        function endGame() {
+            if (gameOver) return;
+            gameOver = true;
+            isWin = false;
+            vibrate([60, 40, 90]);
 
-    function cellFromPoint(x, y, piece) {
-        const rect = gridEl.getBoundingClientRect();
-        const inner = rect.width - PAD * 2;
-        const cellFull = inner / GRID_SIZE;
-        const pieceW = piece.w * CELL_SIZE + (piece.w - 1) * GAP;
-        const pieceH = piece.h * CELL_SIZE + (piece.h - 1) * GAP;
-        const left = x - pieceW / 2;
-        const top = y - pieceH / 2 - 20;
-        const col = Math.round((left - rect.left - PAD) / cellFull);
-        const row = Math.round((top - rect.top - PAD) / cellFull);
-        return { row, col };
-    }
+            overlayTitle.textContent = 'Попробуй ещё раз';
+            overlayScore.textContent = 'Счёт: ' + score;
+            overlayBtn.textContent = 'Играть снова';
+            overlayEl.classList.remove('hidden');
 
-    function showGhost(piece, row, col, valid) {
-        clearGhost();
-        if (row === null) return;
-        const colorClass = COLORS[piece.color];
-        for (const [r, c] of piece.cells) {
-            const br = row + r, bc = col + c;
-            if (br < 0 || br >= GRID_SIZE || bc < 0 || bc >= GRID_SIZE) continue;
-            const el = gridEl.children[br * GRID_SIZE + bc];
-            if (!el || el.classList.contains('filled')) continue;
-            if (valid) {
-                el.style.background = colorHex(colorClass);
-                el.style.opacity = '0.55';
-            } else {
-                el.classList.add('invalid');
+            startCelebration(false);
+
+            if (score > best) {
+                best = score;
+                localStorage.setItem('blockblast_best', String(best));
             }
+            updateScore();
         }
-    }
 
-    function clearGhost() {
-        for (const el of gridEl.children) {
-            el.classList.remove('ghost', 'invalid');
-            el.style.background = '';
-            el.style.opacity = '';
+        function weightedShape() {
+            const total = SHAPES.reduce((s, sh) => s + sh.weight, 0);
+            let r = Math.random() * total;
+            for (const sh of SHAPES) {
+                r -= sh.weight;
+                if (r <= 0) return sh;
+            }
+            return SHAPES[0];
         }
-    }
 
-    const colorMap = {
-        c0: '#87CEEB',
-        c1: '#FFB6C1',
-        c2: '#C2185B',
-    };
-    function colorHex(cls) { return colorMap[cls] || '#fff'; }
-
-    function placePiece(slotIdx, row, col) {
-        const piece = pieces[slotIdx];
-        if (!piece) return false;
-        if (!canPlace(piece, row, col)) return false;
-
-        for (const [r, c] of piece.cells) {
-            board[row + r][col + c] = piece.color;
-            updateCell(row + r, col + c, piece.color);
+        function makePiece() {
+            const shape = weightedShape();
+            const minR = Math.min(...shape.cells.map(c => c[0]));
+            const minC = Math.min(...shape.cells.map(c => c[1]));
+            const cells = shape.cells.map(([r, c]) => [r - minR, c - minC]);
+            return {
+                cells,
+                color: randInt(COLORS.length),
+                w: Math.max(...cells.map(c => c[1])) + 1,
+                h: Math.max(...cells.map(c => c[0])) + 1,
+            };
         }
-        pieces[slotIdx] = null;
-        renderTray();
 
-        const { lines, rowsToClear, colsToClear } = clearLines();
-        const placedCount = piece.cells.length;
-        let gained = placedCount;
-        if (lines > 0) {
-            const base = lines * 10;
-            const combo = lines > 1 ? lines * (lines - 1) * 5 : 0;
-            gained += base + combo;
-            showCombo(lines);
-        }
-        score += gained;
-        updateScore();
-
-        if (score >= WIN_SCORE) {
-            winGame();
+        function canPlace(piece, row, col) {
+            for (const [r, c] of piece.cells) {
+                const br = row + r, bc = col + c;
+                if (br < 0 || br >= GRID_SIZE || bc < 0 || bc >= GRID_SIZE) return false;
+                if (board[br][bc] !== null) return false;
+            }
             return true;
         }
 
-        if (pieces.every(p => p === null)) {
-            refillTray();
-        }
-
-        setTimeout(() => {
-            if (!gameOver && !anyMovePossible()) {
-                endGame();
+        function anyPlacement(piece) {
+            for (let r = 0; r <= GRID_SIZE - piece.h; r++) {
+                for (let c = 0; c <= GRID_SIZE - piece.w; c++) {
+                    if (canPlace(piece, r, c)) return true;
+                }
             }
-        }, 350);
-
-        return true;
-    }
-
-    function clearLines() {
-        const rowsToClear = [];
-        const colsToClear = [];
-
-        for (let r = 0; r < GRID_SIZE; r++) {
-            if (board[r].every(v => v !== null)) rowsToClear.push(r);
+            return false;
         }
-        for (let c = 0; c < GRID_SIZE; c++) {
-            let full = true;
+
+        function anyMovePossible() {
+            return pieces.some(p => p && anyPlacement(p));
+        }
+
+        function renderBoard() {
+            gridEl.innerHTML = '';
             for (let r = 0; r < GRID_SIZE; r++) {
-                if (board[r][c] === null) { full = false; break; }
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const d = document.createElement('div');
+                    d.className = 'cell';
+                    d.dataset.r = r;
+                    d.dataset.c = c;
+                    if (board[r][c] !== null) {
+                        d.classList.add('filled', COLORS[board[r][c]]);
+                    }
+                    gridEl.appendChild(d);
+                }
             }
-            if (full) colsToClear.push(c);
         }
 
-        const total = rowsToClear.length + colsToClear.length;
-        if (total === 0) return { cleared: [], lines: 0, rowsToClear: [], colsToClear: [] };
-
-        const gridRect = gridEl.getBoundingClientRect();
-        const inner = gridRect.width - PAD * 2;
-        const cellFull = inner / GRID_SIZE;
-        const cellCenter = (r, c) => ({
-            x: gridRect.left + PAD + c * cellFull + cellFull / 2,
-            y: gridRect.top + PAD + r * cellFull + cellFull / 2,
-        });
-        const isBig = total >= 2;
-        rowsToClear.forEach(r => {
-            for (let i = 0; i < 4; i++) {
-                const c = Math.floor((GRID_SIZE - 1) * (i / 3));
-                const { x, y } = cellCenter(r, Math.min(GRID_SIZE - 1, Math.max(0, c)));
-                setTimeout(() => launchPinkFirework(x, y, isBig), i * 60);
-            }
-        });
-        colsToClear.forEach(c => {
-            for (let i = 0; i < 4; i++) {
-                const r = Math.floor((GRID_SIZE - 1) * (i / 3));
-                const { x, y } = cellCenter(Math.min(GRID_SIZE - 1, Math.max(0, r)), c);
-                setTimeout(() => launchPinkFirework(x, y, isBig), i * 60);
-            }
-        });
-        if (isBig) {
-            const center = cellCenter(3.5, 3.5);
-            setTimeout(() => launchPinkFirework(center.x, center.y, true), 200);
-        }
-
-        const toClear = new Set();
-        rowsToClear.forEach(r => {
-            for (let c = 0; c < GRID_SIZE; c++) toClear.add(r + ',' + c);
-        });
-        colsToClear.forEach(c => {
-            for (let r = 0; r < GRID_SIZE; r++) toClear.add(r + ',' + c);
-        });
-
-        for (const key of toClear) {
-            const [r, c] = key.split(',').map(Number);
+        function updateCell(r, c, colorIdx) {
             const el = gridEl.children[r * GRID_SIZE + c];
-            if (el) el.classList.add('clearing');
+            if (!el) return;
+            el.className = 'cell';
+            if (colorIdx !== null) {
+                el.classList.add('filled', COLORS[colorIdx]);
+            }
         }
 
-        for (const key of toClear) {
-            const [r, c] = key.split(',').map(Number);
-            board[r][c] = null;
+        function renderTray() {
+            for (let i = 0; i < 3; i++) {
+                const slot = trayEl.children[i];
+                slot.innerHTML = '';
+                const p = pieces[i];
+                if (!p) continue;
+
+                const maxDim = Math.max(p.w, p.h, 3.6);
+                const trayCell = Math.max(13, Math.min(24, Math.floor((traySlotInner - TRAY_GAP * (maxDim - 1)) / maxDim)));
+
+                const pEl = document.createElement('div');
+                pEl.className = 'piece';
+                pEl.style.gridTemplateColumns = `repeat(${p.w}, ${trayCell}px)`;
+                pEl.style.gridTemplateRows = `repeat(${p.h}, ${trayCell}px)`;
+                const set = new Set(p.cells.map(([r, c]) => r + ',' + c));
+                for (let r = 0; r < p.h; r++) {
+                    for (let c = 0; c < p.w; c++) {
+                        const cell = document.createElement('div');
+                        cell.style.width = trayCell + 'px';
+                        cell.style.height = trayCell + 'px';
+                        if (set.has(r + ',' + c)) {
+                            cell.className = 'pcell ' + COLORS[p.color];
+                        } else {
+                            cell.style.visibility = 'hidden';
+                        }
+                        pEl.appendChild(cell);
+                    }
+                }
+                pEl.dataset.slot = i;
+                slot.appendChild(pEl);
+            }
         }
 
-        setTimeout(() => {
+        function updateScore() {
+            scoreEl.textContent = score;
+            if (score > best) {
+                best = score;
+                localStorage.setItem('blockblast_best', String(best));
+            }
+            bestEl.textContent = 'Рекорд: ' + best;
+        }
+
+        function cellFromPoint(x, y, piece, cellSize, liftOffset) {
+            const rect = gridEl.getBoundingClientRect();
+            const cellFull = cellSize + GAP;
+            const pieceW = piece.w * cellSize + (piece.w - 1) * GAP;
+            const pieceH = piece.h * cellSize + (piece.h - 1) * GAP;
+            const left = x - pieceW / 2;
+            const top = y - pieceH / 2 - liftOffset;
+            const col = Math.round((left - rect.left - PAD) / cellFull);
+            const row = Math.round((top - rect.top - PAD) / cellFull);
+            return { row, col };
+        }
+
+        function showGhost(piece, row, col, valid) {
+            clearGhost();
+            if (row === null) return;
+            const colorClass = COLORS[piece.color];
+            for (const [r, c] of piece.cells) {
+                const br = row + r, bc = col + c;
+                if (br < 0 || br >= GRID_SIZE || bc < 0 || bc >= GRID_SIZE) continue;
+                const el = gridEl.children[br * GRID_SIZE + bc];
+                if (!el || el.classList.contains('filled')) continue;
+                if (valid) {
+                    el.style.background = colorHex(colorClass);
+                    el.style.opacity = '0.55';
+                } else {
+                    el.classList.add('invalid');
+                }
+            }
+        }
+
+        function clearGhost() {
+            for (const el of gridEl.children) {
+                el.classList.remove('ghost', 'invalid');
+                el.style.background = '';
+                el.style.opacity = '';
+            }
+        }
+
+        const colorMap = {
+            c0: '#87CEEB',
+            c1: '#FFB6C1',
+            c2: '#C2185B',
+        };
+        function colorHex(cls) { return colorMap[cls] || '#fff'; }
+
+        function placePiece(slotIdx, row, col) {
+            const piece = pieces[slotIdx];
+            if (!piece) return false;
+            if (!canPlace(piece, row, col)) return false;
+
+            for (const [r, c] of piece.cells) {
+                board[row + r][col + c] = piece.color;
+                updateCell(row + r, col + c, piece.color);
+            }
+            pieces[slotIdx] = null;
+            renderTray();
+
+            const { lines } = clearLines();
+            const placedCount = piece.cells.length;
+            let gained = placedCount;
+            if (lines > 0) {
+                const base = lines * 10;
+                const combo = lines > 1 ? lines * (lines - 1) * 5 : 0;
+                gained += base + combo;
+                showCombo(lines);
+                vibrate(lines > 1 ? [25, 30, 35] : 22);
+            } else {
+                vibrate(12);
+            }
+            score += gained;
+            updateScore();
+
+            if (score >= WIN_SCORE) {
+                winGame();
+                return true;
+            }
+
+            if (pieces.every(p => p === null)) {
+                refillTray();
+            }
+
+            setTimeout(() => {
+                if (!gameOver && !anyMovePossible()) {
+                    endGame();
+                }
+            }, 350);
+
+            return true;
+        }
+
+        function clearLines() {
+            const rowsToClear = [];
+            const colsToClear = [];
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                if (board[r].every(v => v !== null)) rowsToClear.push(r);
+            }
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let full = true;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    if (board[r][c] === null) { full = false; break; }
+                }
+                if (full) colsToClear.push(c);
+            }
+
+            const total = rowsToClear.length + colsToClear.length;
+            if (total === 0) return { cleared: [], lines: 0, rowsToClear: [], colsToClear: [] };
+
+            const gridRect = gridEl.getBoundingClientRect();
+            const inner = gridRect.width - PAD * 2;
+            const cellFull = inner / GRID_SIZE;
+            const cellCenter = (r, c) => ({
+                x: gridRect.left + PAD + c * cellFull + cellFull / 2,
+                y: gridRect.top + PAD + r * cellFull + cellFull / 2,
+            });
+            const isBig = total >= 2;
+            rowsToClear.forEach(r => {
+                for (let i = 0; i < 4; i++) {
+                    const c = Math.floor((GRID_SIZE - 1) * (i / 3));
+                    const { x, y } = cellCenter(r, Math.min(GRID_SIZE - 1, Math.max(0, c)));
+                    setTimeout(() => launchPinkFirework(x, y, isBig), i * 60);
+                }
+            });
+            colsToClear.forEach(c => {
+                for (let i = 0; i < 4; i++) {
+                    const r = Math.floor((GRID_SIZE - 1) * (i / 3));
+                    const { x, y } = cellCenter(Math.min(GRID_SIZE - 1, Math.max(0, r)), c);
+                    setTimeout(() => launchPinkFirework(x, y, isBig), i * 60);
+                }
+            });
+            if (isBig) {
+                const center = cellCenter(3.5, 3.5);
+                setTimeout(() => launchPinkFirework(center.x, center.y, true), 200);
+            }
+
+            const toClear = new Set();
+            rowsToClear.forEach(r => {
+                for (let c = 0; c < GRID_SIZE; c++) toClear.add(r + ',' + c);
+            });
+            colsToClear.forEach(c => {
+                for (let r = 0; r < GRID_SIZE; r++) toClear.add(r + ',' + c);
+            });
+
             for (const key of toClear) {
                 const [r, c] = key.split(',').map(Number);
-                updateCell(r, c, null);
+                const el = gridEl.children[r * GRID_SIZE + c];
+                if (el) el.classList.add('clearing');
             }
-        }, 300);
 
-        return { cleared: [...toClear], lines: total, rowsToClear, colsToClear };
-    }
+            for (const key of toClear) {
+                const [r, c] = key.split(',').map(Number);
+                board[r][c] = null;
+            }
 
-    function showCombo(lines) {
-        const msg = document.createElement('div');
-        msg.className = 'combo-msg';
-        if (lines >= 3) msg.textContent = '🔥 ' + lines + 'x СУПЕР!';
-        else if (lines === 2) msg.textContent = '⚡ ДВОЙНАЯ!';
-        else msg.textContent = '✦ ЛИНИЯ!';
-        document.body.appendChild(msg);
-        setTimeout(() => msg.remove(), 900);
-    }
-
-    function refillTray() {
-        for (let i = 0; i < 3; i++) {
-            if (!pieces[i]) pieces[i] = makePiece();
-        }
-        renderTray();
-        setTimeout(() => {
-            if (!gameOver && !anyMovePossible()) endGame();
-        }, 50);
-    }
-
-    function init() {
-        if (window.ARQuest) ARQuest.resetModal();
-        document.querySelectorAll('.heart, .pink-glow, .firework-particle, .firework-spark, .flash').forEach(el => el.remove());
-        celebrationActive = false;
-
-        board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-        score = 0;
-        gameOver = false;
-        isWin = false;
-        busy = false;
-        pieces = [makePiece(), makePiece(), makePiece()];
-        drag = null;
-        clearGhost();
-        overlayEl.classList.add('hidden');
-        overlayTitle.style.fontSize = '36px';
-        renderBoard();
-        renderTray();
-        updateScore();
-        if (!anyMovePossible()) {
-            pieces = [makePiece(), makePiece(), makePiece()];
-            renderTray();
-        }
-    }
-
-    function onPointerDown(e) {
-        if (gameOver || busy) return;
-        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-        const target = e.target.closest('.piece');
-        if (!target) return;
-        const slotIdx = parseInt(target.dataset.slot, 10);
-        const piece = pieces[slotIdx];
-        if (!piece) return;
-
-        e.preventDefault();
-
-        const pieceW = piece.w * CELL_SIZE + (piece.w - 1) * GAP;
-        const pieceH = piece.h * CELL_SIZE + (piece.h - 1) * GAP;
-
-        const clone = document.createElement('div');
-        clone.className = 'drag-piece';
-        clone.style.gridTemplateColumns = `repeat(${piece.w}, ${CELL_SIZE}px)`;
-        clone.style.gridTemplateRows = `repeat(${piece.h}, ${CELL_SIZE}px)`;
-        const set = new Set(piece.cells.map(([r, c]) => r + ',' + c));
-        for (let r = 0; r < piece.h; r++) {
-            for (let c = 0; c < piece.w; c++) {
-                const cell = document.createElement('div');
-                if (set.has(r + ',' + c)) {
-                    cell.className = 'pcell ' + COLORS[piece.color];
-                } else {
-                    cell.style.visibility = 'hidden';
+            setTimeout(() => {
+                for (const key of toClear) {
+                    const [r, c] = key.split(',').map(Number);
+                    updateCell(r, c, null);
                 }
-                clone.appendChild(cell);
+            }, 300);
+
+            return { cleared: [...toClear], lines: total, rowsToClear, colsToClear };
+        }
+
+        function showCombo(lines) {
+            const msg = document.createElement('div');
+            msg.className = 'combo-msg';
+            if (lines >= 3) msg.textContent = '🔥 ' + lines + 'x СУПЕР!';
+            else if (lines === 2) msg.textContent = '⚡ ДВОЙНАЯ!';
+            else msg.textContent = '✦ ЛИНИЯ!';
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 900);
+        }
+
+        function refillTray() {
+            for (let i = 0; i < 3; i++) {
+                if (!pieces[i]) pieces[i] = makePiece();
+            }
+            renderTray();
+            setTimeout(() => {
+                if (!gameOver && !anyMovePossible()) endGame();
+            }, 50);
+        }
+
+        function init() {
+            if (window.ARQuest) ARQuest.resetModal();
+            document.querySelectorAll('.heart, .pink-glow, .firework-particle, .firework-spark, .flash').forEach(el => el.remove());
+            celebrationActive = false;
+
+            board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+            score = 0;
+            gameOver = false;
+            isWin = false;
+            busy = false;
+            pieces = [makePiece(), makePiece(), makePiece()];
+            drag = null;
+            clearGhost();
+            overlayEl.classList.add('hidden');
+            renderBoard();
+            renderTray();
+            updateScore();
+            if (!anyMovePossible()) {
+                pieces = [makePiece(), makePiece(), makePiece()];
+                renderTray();
             }
         }
-        document.body.appendChild(clone);
-        target.classList.add('dragging');
-        target.style.opacity = '0.3';
 
-        drag = {
-            slotIdx, piece, clone,
-            offsetX: pieceW / 2,
-            offsetY: pieceH / 2 + 20,
-        };
+        function onPointerDown(e) {
+            if (gameOver || busy || drag) return;
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+            const slotEl = e.target.closest('.slot');
+            const target = e.target.closest('.piece') || (slotEl ? slotEl.querySelector('.piece') : null);
+            if (!target) return;
+            const slotIdx = parseInt(target.dataset.slot, 10);
+            const piece = pieces[slotIdx];
+            if (!piece) return;
 
-        moveClone(e.clientX, e.clientY);
-        updateGhostAt(e.clientX, e.clientY);
+            e.preventDefault();
+            vibrate(10);
 
-        window.addEventListener('pointermove', onPointerMove);
-        window.addEventListener('pointerup', onPointerUp);
-        window.addEventListener('pointercancel', onPointerUp);
-    }
+            const rect = gridEl.getBoundingClientRect();
+            const activeCellSize = (rect.width - PAD * 2 - GAP * (GRID_SIZE - 1)) / GRID_SIZE;
+            const liftOffset = e.pointerType === 'touch' ? Math.round(activeCellSize * 1.55) : 20;
 
-    function onPointerMove(e) {
-        if (!drag) return;
-        e.preventDefault();
-        moveClone(e.clientX, e.clientY);
-        updateGhostAt(e.clientX, e.clientY);
-    }
+            const pieceW = piece.w * activeCellSize + (piece.w - 1) * GAP;
+            const pieceH = piece.h * activeCellSize + (piece.h - 1) * GAP;
 
-    function moveClone(x, y) {
-        drag.clone.style.left = (x - drag.offsetX) + 'px';
-        drag.clone.style.top = (y - drag.offsetY) + 'px';
-    }
+            const clone = document.createElement('div');
+            clone.className = 'drag-piece';
+            clone.style.gridTemplateColumns = `repeat(${piece.w}, ${activeCellSize}px)`;
+            clone.style.gridTemplateRows = `repeat(${piece.h}, ${activeCellSize}px)`;
+            const set = new Set(piece.cells.map(([r, c]) => r + ',' + c));
+            for (let r = 0; r < piece.h; r++) {
+                for (let c = 0; c < piece.w; c++) {
+                    const cell = document.createElement('div');
+                    cell.style.width = activeCellSize + 'px';
+                    cell.style.height = activeCellSize + 'px';
+                    if (set.has(r + ',' + c)) {
+                        cell.className = 'pcell ' + COLORS[piece.color];
+                    } else {
+                        cell.style.visibility = 'hidden';
+                    }
+                    clone.appendChild(cell);
+                }
+            }
+            document.body.appendChild(clone);
+            target.classList.add('dragging');
 
-    function updateGhostAt(x, y) {
-        const { row, col } = cellFromPoint(x, y, drag.piece);
-        let valid = false;
-        if (row >= 0 && col >= 0 && row + drag.piece.h <= GRID_SIZE && col + drag.piece.w <= GRID_SIZE) {
-            valid = canPlace(drag.piece, row, col);
+            drag = {
+                pointerId: e.pointerId,
+                slotIdx,
+                piece,
+                clone,
+                cellSize: activeCellSize,
+                liftOffset,
+                offsetX: pieceW / 2,
+                offsetY: pieceH / 2 + liftOffset,
+            };
+
+            moveClone(e.clientX, e.clientY);
+            updateGhostAt(e.clientX, e.clientY);
+
+            window.addEventListener('pointermove', onPointerMove, { passive: false });
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
         }
-        showGhost(drag.piece, row, col, valid);
-        drag.lastRow = row;
-        drag.lastCol = col;
-        drag.lastValid = valid;
-    }
 
-    function onPointerUp(e) {
-        if (!drag) return;
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerUp);
-        window.removeEventListener('pointercancel', onPointerUp);
-
-        const { piece, slotIdx, clone } = drag;
-
-        clearGhost();
-        clone.remove();
-        const slot = trayEl.children[slotIdx];
-        const oldEl = slot.querySelector('.piece');
-        if (oldEl) { oldEl.classList.remove('dragging'); oldEl.style.opacity = ''; }
-
-        const r = drag.lastRow, c = drag.lastCol, v = drag.lastValid;
-        drag = null;
-
-        if (v && r !== undefined && c !== undefined && r >= 0 && c >= 0 &&
-            r + piece.h <= GRID_SIZE && c + piece.w <= GRID_SIZE && canPlace(piece, r, c)) {
-            busy = true;
-            placePiece(slotIdx, r, c);
-            busy = false;
+        function onPointerMove(e) {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            e.preventDefault();
+            moveClone(e.clientX, e.clientY);
+            updateGhostAt(e.clientX, e.clientY);
         }
-    }
 
-    gridEl.addEventListener('pointerdown', onPointerDown);
-    trayEl.addEventListener('pointerdown', onPointerDown);
+        function moveClone(x, y) {
+            drag.clone.style.left = (x - drag.offsetX) + 'px';
+            drag.clone.style.top = (y - drag.offsetY) + 'px';
+        }
 
-    restartBtn.addEventListener('click', init);
-    overlayBtn.addEventListener('click', init);
+        function updateGhostAt(x, y) {
+            const { row, col } = cellFromPoint(x, y, drag.piece, drag.cellSize, drag.liftOffset);
+            let valid = false;
+            if (row >= 0 && col >= 0 && row + drag.piece.h <= GRID_SIZE && col + drag.piece.w <= GRID_SIZE) {
+                valid = canPlace(drag.piece, row, col);
+            }
+            showGhost(drag.piece, row, col, valid);
+            drag.lastRow = row;
+            drag.lastCol = col;
+            drag.lastValid = valid;
+        }
 
-    document.addEventListener('contextmenu', e => e.preventDefault());
+        function onPointerUp(e) {
+            if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', onPointerUp);
+            window.removeEventListener('pointercancel', onPointerUp);
 
-    init();
-})();
-</script>
+            const { piece, slotIdx, clone } = drag;
+
+            clearGhost();
+            clone.remove();
+            const slot = trayEl.children[slotIdx];
+            const oldEl = slot.querySelector('.piece');
+            if (oldEl) { oldEl.classList.remove('dragging'); }
+
+            const r = drag.lastRow, c = drag.lastCol, v = drag.lastValid;
+            drag = null;
+
+            if (v && r !== undefined && c !== undefined && r >= 0 && c >= 0 &&
+                r + piece.h <= GRID_SIZE && c + piece.w <= GRID_SIZE && canPlace(piece, r, c)) {
+                busy = true;
+                placePiece(slotIdx, r, c);
+                busy = false;
+            }
+        }
+
+        trayEl.addEventListener('pointerdown', onPointerDown, { passive: false });
+
+        restartBtn.addEventListener('click', init);
+        overlayBtn.addEventListener('click', init);
+
+        window.addEventListener('resize', updateLayout);
+        window.addEventListener('orientationchange', () => setTimeout(updateLayout, 120));
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        updateLayout();
+        init();
+    })();
+    </script>
 </body>
 </html>
